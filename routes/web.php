@@ -31,6 +31,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/emails', fn () => view('app.emails.index'))->name('emails.index');
     Route::get('/leads', [LeadsController::class, 'index'])->name('leads.index');
     Route::post('/leads', [LeadsController::class, 'store'])->name('leads.store');
+    Route::post('/leads/search-osm', [LeadsController::class, 'searchOsm'])->name('leads.search.osm');
+    Route::post('/leads/export/pdf', [LeadsController::class, 'exportPdf'])->name('leads.export.pdf');
     Route::get('/leads/{lead}', [LeadsController::class, 'show'])->name('leads.show');
     Route::patch('/leads/{lead}', [LeadsController::class, 'update'])->name('leads.update');
     Route::delete('/leads/{lead}', [LeadsController::class, 'destroy'])->name('leads.destroy');

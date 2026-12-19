@@ -27,6 +27,8 @@
             <form id="assistant-form" class="d-flex gap-2">
                 <input type="hidden" name="conversation_id" value="{{ $conversation?->id }}">
                 <textarea name="message" class="form-control" rows="2" placeholder="Ask Caleb's Corner..." required></textarea>
+                <button class="btn btn-outline-primary" type="button" data-voice-mic title="Speak"><i class="bi bi-mic"></i></button>
+                <label class="form-check align-self-center text-nowrap"><input class="form-check-input" type="checkbox" data-read-aloud> Read aloud</label>
                 <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i></button>
             </form>
         </div>
@@ -43,6 +45,7 @@ document.getElementById('assistant-form').addEventListener('submit', async (even
     const response = await fetch('{{ route('assistant.messages') }}', {method:'POST', headers:{'X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content,'Accept':'application/json'}, body:data});
     const payload = await response.json(); pending.remove();
     const reply = document.createElement('div'); reply.className='me-auto surface border p-3'; reply.style.maxWidth='78%'; reply.style.borderRadius='16px'; reply.textContent=payload.reply || 'The assistant is unavailable.'; box.append(reply);
+    if (form.querySelector('[data-read-aloud]').checked && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(payload.reply || ''));
     form.querySelector('[name=conversation_id]').value=payload.conversation_id; form.querySelector('[name=message]').value='';
 });
 </script>
