@@ -8,101 +8,56 @@ use Illuminate\Support\Facades\Http;
 
 class OsmLeadSearchService
 {
+    /** @var array<int, string> */
+    private const OVERPASS_ENDPOINTS = [
+        'https://overpass.openstreetmap.fr/api/interpreter',
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter',
+    ];
+
+    /** @var array<string, string> */
+    private const CATEGORY_ALIASES = [
+        'barber' => 'hairdresser',
+        'barbershop' => 'hairdresser',
+        'salon' => 'beauty',
+        'hair salon' => 'hairdresser',
+        'coffee' => 'cafe',
+        'coffee shop' => 'cafe',
+        'gym' => 'fitness_centre',
+        'fitness' => 'fitness_centre',
+        'auto repair' => 'car_repair',
+        'mechanic' => 'car_repair',
+        'dental' => 'dentist',
+        'lawyer' => 'lawyer',
+        'florist' => 'florist',
+        'pizza' => 'restaurant',
+    ];
+
     /**
      * @return array{saved: int, checked: int, error: ?string}
      */
-    public function searchAndSave(string $city, string $category, int $radiusMeters = 15000): array
+    public function searchAndSave(string $city, string $category, int $radiusMeters = 10000): array
     {
         $normalizedCity = trim($city);
         $normalizedCategory = trim($category);
-        $cacheKey = 'osm-search:'.md5(strtolower($normalizedCity.'|'.$normalizedCategory.'|'.$radiusMeters));
+        $radius = max(1000, min(30000, $radiusMeters));
+        $cacheKey = 'osm-search:v2:'.md5(strtolower($normalizedCity.'|'.$normalizedCategory.'|'.$radius));
 
-        try {
-            $candidates = Cache::remember($cacheKey, now()->addDay(), function () use ($normalizedCity, $normalizedCategory, $radiusMeters) {
-                $this->respectNominatimRateLimit();
+        $candidates = Cache::get($cacheKey);
 
-                $geoResponse = Http::withHeaders([
-                    'User-Agent' => 'CalebsCorner/1.0 (personal lead finder)',
-                ])->timeout(20)->get('https://nominatim.openstreetmap.org/search', [
-                    'q' => $normalizedCity,
-                    'format' => 'json',
-                    'limit' => 1,
-                ]);
-
-                if (! $geoResponse->successful()) {
-                    throw new \RuntimeException('Nominatim geocoding failed (HTTP '.$geoResponse->status().').');
+        if (! is_array($candidates)) {
+            try {
+                $candidates = $this->fetchCandidates($normalizedCity, $normalizedCategory, $radius);
+                if ($candidates !== []) {
+                    Cache::put($cacheKey, $candidates, now()->addDay());
                 }
-
-                $geo = $geoResponse->json();
-                if (! isset($geo[0]['lat'], $geo[0]['lon'])) {
-                    return [];
-                }
-
-                $lat = (float) $geo[0]['lat'];
-                $lon = (float) $geo[0]['lon'];
-                $safeCategory = preg_replace('/[^a-zA-Z0-9_: -]/', '', $normalizedCategory) ?: 'shop';
-
-                $query = sprintf(
-                    '[out:json][timeout:25];(nwr["name"]["shop"~"%1$s",i](around:%2$d,%3$F,%4$F);nwr["name"]["amenity"~"%1$s",i](around:%2$d,%3$F,%4$F);nwr["name"]["%1$s"](around:%2$d,%3$F,%4$F););out center;',
-                    $safeCategory,
-                    max(1000, min(50000, $radiusMeters)),
-                    $lat,
-                    $lon
-                );
-
-                $overpass = Http::withHeaders([
-                    'User-Agent' => 'CalebsCorner/1.0 (personal lead finder)',
-                ])->timeout(30)->asForm()->post('https://overpass-api.de/api/interpreter', [
-                    'data' => $query,
-                ]);
-
-                if (! $overpass->successful()) {
-                    throw new \RuntimeException('Overpass API error (HTTP '.$overpass->status().'). Please try again shortly.');
-                }
-
-                return collect($overpass->json('elements', []))
-                    ->filter(function (array $element): bool {
-                        $tags = $element['tags'] ?? [];
-                        if (empty($tags['name'])) {
-                            return false;
-                        }
-
-                        return empty($tags['website'])
-                            && empty($tags['contact:website'])
-                            && empty($tags['url']);
-                    })
-                    ->take(100)
-                    ->map(function (array $element) use ($normalizedCity, $normalizedCategory): array {
-                        $tags = $element['tags'] ?? [];
-                        $addressParts = array_filter([
-                            $tags['addr:housenumber'] ?? null,
-                            $tags['addr:street'] ?? null,
-                            $tags['addr:city'] ?? $normalizedCity,
-                        ]);
-
-                        return [
-                            'business_name' => (string) $tags['name'],
-                            'niche' => $normalizedCategory,
-                            'source' => 'osm',
-                            'osm_id' => (string) (($element['type'] ?? 'node').'/'.($element['id'] ?? '')),
-                            'city' => $normalizedCity,
-                            'address' => $tags['addr:full'] ?? ($addressParts ? implode(' ', $addressParts) : null),
-                            'phone' => $tags['phone'] ?? $tags['contact:phone'] ?? null,
-                            'email' => $tags['email'] ?? $tags['contact:email'] ?? null,
-                            'facebook_url' => $tags['contact:facebook'] ?? $tags['facebook'] ?? null,
-                            'notes' => 'No website listed - verify (OpenStreetMap data may be incomplete).',
-                        ];
-                    })
-                    ->filter(fn (array $lead): bool => $lead['osm_id'] !== 'node/' && $lead['osm_id'] !== '')
-                    ->values()
-                    ->all();
-            });
-        } catch (\Throwable $e) {
-            return [
-                'saved' => 0,
-                'checked' => 0,
-                'error' => $e->getMessage(),
-            ];
+            } catch (\Throwable $e) {
+                return [
+                    'saved' => 0,
+                    'checked' => 0,
+                    'error' => $e->getMessage(),
+                ];
+            }
         }
 
         $saved = 0;
@@ -121,6 +76,176 @@ class OsmLeadSearchService
             'checked' => count($candidates),
             'error' => null,
         ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchCandidates(string $city, string $category, int $radius): array
+    {
+        $this->respectNominatimRateLimit();
+
+        $geoResponse = Http::withHeaders([
+            'User-Agent' => 'CalebsCorner/1.0 (personal lead finder)',
+        ])->timeout(15)->get('https://nominatim.openstreetmap.org/search', [
+            'q' => $city,
+            'format' => 'json',
+            'limit' => 1,
+        ]);
+
+        if (! $geoResponse->successful()) {
+            throw new \RuntimeException('Nominatim geocoding failed (HTTP '.$geoResponse->status().').');
+        }
+
+        $geo = $geoResponse->json();
+        if (! isset($geo[0]['lat'], $geo[0]['lon'])) {
+            throw new \RuntimeException("Could not find coordinates for \"{$city}\". Try adding a state/country (e.g. \"Austin, TX\" or \"Toronto, Canada\").");
+        }
+
+        $lat = (float) $geo[0]['lat'];
+        $lon = (float) $geo[0]['lon'];
+        $osmTag = $this->normalizeCategory($category);
+
+        // Filter out businesses that already have a website directly inside Overpass
+        $query = sprintf(
+            '[out:json][timeout:15];(nwr["name"]["shop"="%1$s"][!"website"][!"contact:website"][!"url"](around:%2$d,%3$F,%4$F);nwr["name"]["amenity"="%1$s"][!"website"][!"contact:website"][!"url"](around:%2$d,%3$F,%4$F);nwr["name"]["craft"="%1$s"][!"website"][!"contact:website"][!"url"](around:%2$d,%3$F,%4$F);nwr["name"]["office"="%1$s"][!"website"][!"contact:website"][!"url"](around:%2$d,%3$F,%4$F););out center 100;',
+            $osmTag,
+            $radius,
+            $lat,
+            $lon
+        );
+
+        foreach (self::OVERPASS_ENDPOINTS as $endpoint) {
+            try {
+                $overpass = Http::withHeaders([
+                    'User-Agent' => 'CalebsCorner/1.0 (personal lead finder)',
+                ])->timeout(12)->asForm()->post($endpoint, [
+                    'data' => $query,
+                ]);
+
+                $elements = $overpass->json('elements');
+                if ($overpass->successful() && is_array($elements)) {
+                    return $this->mapOverpassElements($elements, $city, $category);
+                }
+            } catch (\Throwable) {
+                // Try the next mirror
+            }
+        }
+
+        // Fallback: direct Nominatim POI search if all Overpass mirrors are unavailable
+        $this->respectNominatimRateLimit();
+        $poiResponse = Http::withHeaders([
+            'User-Agent' => 'CalebsCorner/1.0 (personal lead finder)',
+        ])->timeout(15)->get('https://nominatim.openstreetmap.org/search', [
+            'q' => "{$category} in {$city}",
+            'format' => 'jsonv2',
+            'extratags' => 1,
+            'addressdetails' => 1,
+            'limit' => 40,
+        ]);
+
+        if ($poiResponse->successful() && is_array($poiResponse->json())) {
+            return $this->mapNominatimPlaces($poiResponse->json(), $city, $category);
+        }
+
+        throw new \RuntimeException('OpenStreetMap servers are temporarily busy. Please try again in a minute.');
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $elements
+     * @return array<int, array<string, mixed>>
+     */
+    private function mapOverpassElements(array $elements, string $city, string $category): array
+    {
+        return collect($elements)
+            ->filter(function (array $element): bool {
+                $tags = $element['tags'] ?? [];
+                if (empty($tags['name'])) {
+                    return false;
+                }
+
+                return empty($tags['website'])
+                    && empty($tags['contact:website'])
+                    && empty($tags['url']);
+            })
+            ->take(100)
+            ->map(function (array $element) use ($city, $category): array {
+                $tags = $element['tags'] ?? [];
+                $addressParts = array_filter([
+                    $tags['addr:housenumber'] ?? null,
+                    $tags['addr:street'] ?? null,
+                    $tags['addr:city'] ?? $city,
+                ]);
+
+                return [
+                    'business_name' => (string) $tags['name'],
+                    'niche' => $category,
+                    'source' => 'osm',
+                    'osm_id' => (string) (($element['type'] ?? 'node').'/'.($element['id'] ?? '')),
+                    'city' => $city,
+                    'address' => $tags['addr:full'] ?? ($addressParts ? implode(' ', $addressParts) : null),
+                    'phone' => $tags['phone'] ?? $tags['contact:phone'] ?? null,
+                    'email' => $tags['email'] ?? $tags['contact:email'] ?? null,
+                    'facebook_url' => $tags['contact:facebook'] ?? $tags['facebook'] ?? null,
+                    'notes' => 'No website listed - verify (OpenStreetMap data may be incomplete).',
+                ];
+            })
+            ->filter(fn (array $lead): bool => $lead['osm_id'] !== 'node/' && $lead['osm_id'] !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $places
+     * @return array<int, array<string, mixed>>
+     */
+    private function mapNominatimPlaces(array $places, string $city, string $category): array
+    {
+        return collect($places)
+            ->filter(function (array $place): bool {
+                $name = $place['name'] ?? '';
+                $tags = $place['extratags'] ?? [];
+                if ($name === '') {
+                    return false;
+                }
+
+                return empty($tags['website'])
+                    && empty($tags['contact:website'])
+                    && empty($tags['url']);
+            })
+            ->map(function (array $place) use ($city, $category): array {
+                $tags = $place['extratags'] ?? [];
+                $type = (string) ($place['osm_type'] ?? 'node');
+                $id = (string) ($place['osm_id'] ?? '');
+
+                return [
+                    'business_name' => (string) $place['name'],
+                    'niche' => $category,
+                    'source' => 'osm',
+                    'osm_id' => "{$type}/{$id}",
+                    'city' => $city,
+                    'address' => $place['display_name'] ?? null,
+                    'phone' => $tags['phone'] ?? $tags['contact:phone'] ?? null,
+                    'email' => $tags['email'] ?? $tags['contact:email'] ?? null,
+                    'facebook_url' => $tags['contact:facebook'] ?? $tags['facebook'] ?? null,
+                    'notes' => 'No website listed - verify (OpenStreetMap data may be incomplete).',
+                ];
+            })
+            ->filter(fn (array $lead): bool => ! str_ends_with($lead['osm_id'], '/'))
+            ->values()
+            ->all();
+    }
+
+    private function normalizeCategory(string $category): string
+    {
+        $lower = strtolower(trim($category));
+        if (isset(self::CATEGORY_ALIASES[$lower])) {
+            return self::CATEGORY_ALIASES[$lower];
+        }
+
+        $slug = preg_replace('/[^a-z0-9_]+/', '_', $lower) ?: 'bakery';
+
+        return trim($slug, '_');
     }
 
     private function respectNominatimRateLimit(): void

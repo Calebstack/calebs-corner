@@ -14,7 +14,7 @@
             <h2 class="h6 fw-bold mb-2"><i class="bi bi-geo-alt text-primary me-1"></i> Find via OpenStreetMap</h2>
             <form method="POST" action="{{ route('leads.search.osm') }}" class="row g-2">
                 @csrf
-                <div class="col-sm-5"><input class="form-control form-control-sm" name="city" placeholder="City (e.g. Lagos)" required></div>
+                <div class="col-sm-5"><input class="form-control form-control-sm" name="city" placeholder="City (e.g. Austin, TX)" required></div>
                 <div class="col-sm-4"><input class="form-control form-control-sm" name="category" placeholder="Category (e.g. bakery)" required></div>
                 <div class="col-sm-3"><button class="btn btn-primary btn-sm w-100" type="submit">Search OSM</button></div>
             </form>
