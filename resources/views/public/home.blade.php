@@ -15,5 +15,13 @@
     <p>No login for you guys. VIP only.</p>
     <a href="{{ route('public.about') }}">About</a>
 </main>
+<footer>
+    <a href="{{ config('links.linkedin') }}" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+    <a href="{{ config('links.whatsapp') }}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+    <a href="{{ config('links.github') }}" target="_blank" rel="noopener" aria-label="GitHub"><i class="bi bi-github"></i></a>
+    <a href="{{ config('links.gmail') }}" aria-label="Gmail"><i class="bi bi-envelope"></i></a>
+    <a href="{{ config('links.portfolio') }}" target="_blank" rel="noopener" aria-label="Portfolio"><i class="bi bi-person-badge"></i></a>
+    <a href="{{ config('links.freelance') }}" target="_blank" rel="noopener" aria-label="Freelance portfolio"><i class="bi bi-briefcase"></i></a>
+</footer>
 </body>
 </html>

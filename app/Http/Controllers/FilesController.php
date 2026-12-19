@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\StoredFile;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class FilesController extends Controller
+{
+    public function index()
+    {
+        return view('app.files.index', ['files' => StoredFile::latest()->paginate(20)]);
+    }
+    public function download(StoredFile $file)
+    {
+        return Storage::disk('local')->download($file->path, $file->name);
+    }
+    public function destroy(StoredFile $file)
+    {
+        Storage::disk('local')->delete($file->path);
+        $file->delete();
+        return back();
+    }
+
+}
