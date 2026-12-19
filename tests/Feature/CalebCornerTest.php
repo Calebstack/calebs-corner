@@ -433,4 +433,47 @@ class CalebCornerTest extends TestCase
         $this->assertStringContainsString('Hello Caleb', $msg['body']);
         $this->assertStringContainsString('Welcome aboard!', $msg['body']);
     }
+
+    public function test_osm_niche_discovery_and_cached_import(): void
+    {
+        $user = User::factory()->create();
+
+        Http::fake([
+            'nominatim.openstreetmap.org/*' => Http::response([['lat' => '43.6535', 'lon' => '-79.3839']]),
+            '*overpass*' => Http::response([
+                'elements' => [
+                    ['type' => 'node', 'id' => 1, 'tags' => ['name' => 'Smile Dental', 'amenity' => 'dentist', 'email' => 'hi@smile.test']],
+                    ['type' => 'node', 'id' => 2, 'tags' => ['name' => 'Bright Dental', 'amenity' => 'dentist', 'contact:email' => 'info@bright.test']],
+                    ['type' => 'node', 'id' => 3, 'tags' => ['name' => 'Corner Bakery', 'shop' => 'bakery', 'email' => 'bake@corner.test']],
+                    ['type' => 'node', 'id' => 4, 'tags' => ['name' => 'Web Dentist', 'amenity' => 'dentist', 'email' => 'web@dentist.test', 'website' => 'https://dentist.test']],
+                    ['type' => 'node', 'id' => 5, 'tags' => ['name' => 'Little Library', 'amenity' => 'public_bookcase', 'email' => 'lib@test.com']],
+                ],
+            ]),
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('leads.osm.niches', ['city' => 'Toronto']))
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('total', 3)
+            ->assertJsonPath('niches.0.niche', 'dentist')
+            ->assertJsonPath('niches.0.count', 2)
+            ->assertJsonPath('niches.1.niche', 'bakery')
+            ->assertJsonPath('niches.1.count', 1);
+
+        $overpassCallsAfterDiscover = Http::recorded(fn ($req) => str_contains($req->url(), 'overpass'))->count();
+        $this->assertSame(1, $overpassCallsAfterDiscover);
+
+        $this->actingAs($user)
+            ->post(route('leads.osm.import'), ['city' => 'Toronto', 'niches' => ['dentist']])
+            ->assertRedirect();
+
+        // Must have used cached results (no second Overpass call)
+        $this->assertSame(1, Http::recorded(fn ($req) => str_contains($req->url(), 'overpass'))->count());
+        $this->assertDatabaseHas('leads', ['osm_id' => 'node/1', 'email' => 'hi@smile.test']);
+        $this->assertDatabaseHas('leads', ['osm_id' => 'node/2', 'email' => 'info@bright.test']);
+        $this->assertDatabaseMissing('leads', ['osm_id' => 'node/3']);
+        $this->assertDatabaseMissing('leads', ['osm_id' => 'node/4']);
+        $this->assertDatabaseMissing('leads', ['osm_id' => 'node/5']);
+    }
 }

@@ -31,7 +31,9 @@ class LeadsController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('app.leads.index', compact('leads', 'emailOnly'));
+        $locations = config('locations', []);
+
+        return view('app.leads.index', compact('leads', 'emailOnly', 'locations'));
     }
 
     public function store(Request $request)
@@ -166,6 +168,46 @@ class LeadsController extends Controller
         return back()->with(
             'success',
             "Checked {$result['checked']} OSM candidate(s){$filterNote} and saved {$result['saved']} new lead(s). OpenStreetMap is incomplete — verify 'No website listed - verify'."
+        );
+    }
+
+    public function discoverOsmNiches(Request $request, OsmLeadSearchService $osm)
+    {
+        $data = $request->validate([
+            'city' => ['required', 'string', 'max:120'],
+            'refresh' => ['nullable', 'boolean'],
+        ]);
+
+        $result = $osm->discoverEmailLeads($data['city'], 25000, $request->boolean('refresh'));
+        if ($result['error']) {
+            return response()->json(['ok' => false, 'error' => $result['error']], 502);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'city' => $result['city'],
+            'total' => $result['total'],
+            'cached' => $result['cached'],
+            'niches' => $result['niches'],
+        ]);
+    }
+
+    public function importOsmNiches(Request $request, OsmLeadSearchService $osm)
+    {
+        $data = $request->validate([
+            'city' => ['required', 'string', 'max:120'],
+            'niches' => ['required', 'array', 'min:1'],
+            'niches.*' => ['string', 'max:80'],
+        ]);
+
+        $result = $osm->importDiscovered($data['city'], $data['niches'], 25000);
+        if ($result['error']) {
+            return back()->with('error', $result['error']);
+        }
+
+        return back()->with(
+            'success',
+            "Imported {$result['saved']} new email lead(s) ({$result['checked']} checked across selected niche(s)). Verify 'No website listed - verify'."
         );
     }
 

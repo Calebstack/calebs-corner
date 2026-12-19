@@ -44,6 +44,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/leads', [LeadsController::class, 'index'])->name('leads.index');
     Route::post('/leads', [LeadsController::class, 'store'])->name('leads.store');
+    Route::get('/leads/osm/niches', [LeadsController::class, 'discoverOsmNiches'])->middleware('throttle:20,1')->name('leads.osm.niches');
+    Route::post('/leads/osm/import', [LeadsController::class, 'importOsmNiches'])->middleware('throttle:20,1')->name('leads.osm.import');
     Route::post('/leads/search-osm', [LeadsController::class, 'searchOsm'])->middleware('throttle:15,1')->name('leads.search.osm');
     Route::post('/leads/extract-url', [LeadsController::class, 'extractFromUrl'])->middleware('throttle:15,1')->name('leads.extract.url');
     Route::post('/leads/export/pdf', [LeadsController::class, 'exportPdf'])->name('leads.export.pdf');

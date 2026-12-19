@@ -33,6 +33,273 @@ class OsmLeadSearchService
         'pizza' => 'restaurant',
     ];
 
+    /** @var array<int, string> */
+    private const EXCLUDED_DISCOVERY_NICHES = [
+        'place_of_worship',
+        'public_bookcase',
+        'government',
+        'bench',
+        'fountain',
+        'toilets',
+        'recycling',
+        'parking',
+        'shelter',
+        'waste_basket',
+        'atm',
+        'vending_machine',
+        'post_box',
+        'telephone',
+        'charging_station',
+        'bicycle_parking',
+        'drinking_water',
+        'library',
+        'school',
+        'kindergarten',
+        'university',
+        'college',
+        'townhall',
+        'courthouse',
+        'police',
+        'fire_station',
+        'hospital',
+        'community_centre',
+        'grave_yard',
+        'diplomatic',
+        'association',
+        'ngo',
+        'foundation',
+    ];
+
+    /**
+     * Discover all businesses in a city with an email and no website listed, grouped by niche.
+     *
+     * @return array{city: string, niches: array<int, array{niche: string, label: string, count: int}>, total: int, cached: bool, error: ?string}
+     */
+    public function discoverEmailLeads(string $city, int $radiusMeters = 25000, bool $forceRefresh = false): array
+    {
+        $normalizedCity = trim($city);
+        $radius = max(5000, min(50000, $radiusMeters));
+        $cacheKey = 'osm-discover:v1:'.md5(strtolower($normalizedCity.'|'.$radius));
+
+        if ($forceRefresh) {
+            Cache::forget($cacheKey);
+        }
+
+        $cached = Cache::get($cacheKey);
+        $wasCached = is_array($cached);
+
+        if (! $wasCached) {
+            try {
+                $cached = $this->fetchAllEmailCandidates($normalizedCity, $radius);
+                Cache::put($cacheKey, $cached, now()->addDay());
+            } catch (\Throwable $e) {
+                return [
+                    'city' => $normalizedCity,
+                    'niches' => [],
+                    'total' => 0,
+                    'cached' => false,
+                    'error' => $e->getMessage(),
+                ];
+            }
+        }
+
+        $counts = [];
+        foreach ($cached as $lead) {
+            $niche = (string) ($lead['niche'] ?? '');
+            if ($niche === '') {
+                continue;
+            }
+            $counts[$niche] = ($counts[$niche] ?? 0) + 1;
+        }
+        arsort($counts);
+
+        $niches = [];
+        foreach ($counts as $niche => $count) {
+            $niches[] = [
+                'niche' => $niche,
+                'label' => ucfirst(str_replace('_', ' ', $niche)),
+                'count' => $count,
+            ];
+        }
+
+        return [
+            'city' => $normalizedCity,
+            'niches' => $niches,
+            'total' => count($cached),
+            'cached' => $wasCached,
+            'error' => null,
+        ];
+    }
+
+    /**
+     * Import discovered email-only leads for the selected niches from cache (re-fetching if expired).
+     *
+     * @param  array<int, string>  $selectedNiches
+     * @return array{saved: int, checked: int, error: ?string}
+     */
+    public function importDiscovered(string $city, array $selectedNiches, int $radiusMeters = 25000): array
+    {
+        $normalizedCity = trim($city);
+        $radius = max(5000, min(50000, $radiusMeters));
+        $cacheKey = 'osm-discover:v1:'.md5(strtolower($normalizedCity.'|'.$radius));
+
+        $candidates = Cache::get($cacheKey);
+        if (! is_array($candidates)) {
+            try {
+                $candidates = $this->fetchAllEmailCandidates($normalizedCity, $radius);
+                Cache::put($cacheKey, $candidates, now()->addDay());
+            } catch (\Throwable $e) {
+                return ['saved' => 0, 'checked' => 0, 'error' => $e->getMessage()];
+            }
+        }
+
+        $allowed = array_values(array_filter(array_map(fn ($n) => strtolower(trim((string) $n)), $selectedNiches)));
+        $filtered = $allowed === []
+            ? $candidates
+            : array_values(array_filter($candidates, fn (array $lead): bool => in_array(strtolower((string) ($lead['niche'] ?? '')), $allowed, true)));
+
+        $saved = 0;
+        foreach ($filtered as $candidate) {
+            $lead = Lead::firstOrCreate(
+                ['source' => 'osm', 'osm_id' => $candidate['osm_id']],
+                $candidate
+            );
+            if ($lead->wasRecentlyCreated) {
+                $saved++;
+            }
+        }
+
+        return [
+            'saved' => $saved,
+            'checked' => count($filtered),
+            'error' => null,
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchAllEmailCandidates(string $city, int $radius): array
+    {
+        $this->respectNominatimRateLimit();
+
+        $geoResponse = Http::withHeaders([
+            'User-Agent' => 'CalebsCorner/1.0 (personal lead finder)',
+        ])->timeout(15)->get('https://nominatim.openstreetmap.org/search', [
+            'q' => $city,
+            'format' => 'json',
+            'limit' => 1,
+        ]);
+
+        if (! $geoResponse->successful()) {
+            throw new \RuntimeException('Nominatim geocoding failed (HTTP '.$geoResponse->status().').');
+        }
+
+        $geo = $geoResponse->json();
+        if (! isset($geo[0]['lat'], $geo[0]['lon'])) {
+            throw new \RuntimeException("Could not find coordinates for \"{$city}\". Try adding a state or country.");
+        }
+
+        $lat = (float) $geo[0]['lat'];
+        $lon = (float) $geo[0]['lon'];
+
+        $query = sprintf(
+            '[out:json][timeout:20];(nwr["name"]["email"][!"website"][!"contact:website"][!"url"](around:%1$d,%2$F,%3$F);nwr["name"]["contact:email"][!"website"][!"contact:website"][!"url"](around:%1$d,%2$F,%3$F););out center 250;',
+            $radius,
+            $lat,
+            $lon
+        );
+
+        foreach (self::OVERPASS_ENDPOINTS as $endpoint) {
+            try {
+                $overpass = Http::withHeaders([
+                    'User-Agent' => 'CalebsCorner/1.0 (personal lead finder)',
+                ])->timeout(20)->asForm()->post($endpoint, [
+                    'data' => $query,
+                ]);
+
+                $elements = $overpass->json('elements');
+                if ($overpass->successful() && is_array($elements)) {
+                    return $this->mapDiscoveredElements($elements, $city);
+                }
+            } catch (\Throwable) {
+                // Try next mirror
+            }
+        }
+
+        throw new \RuntimeException('OpenStreetMap servers are temporarily busy. Please try again in a minute.');
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $elements
+     * @return array<int, array<string, mixed>>
+     */
+    private function mapDiscoveredElements(array $elements, string $city): array
+    {
+        $seen = [];
+        $results = [];
+
+        foreach ($elements as $element) {
+            $tags = $element['tags'] ?? [];
+            $name = trim((string) ($tags['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+
+            if (! empty($tags['website']) || ! empty($tags['contact:website']) || ! empty($tags['url'])) {
+                continue;
+            }
+
+            $email = trim((string) ($tags['email'] ?? $tags['contact:email'] ?? ''));
+            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                continue;
+            }
+
+            $niche = '';
+            foreach (['shop', 'amenity', 'craft', 'office'] as $key) {
+                if (! empty($tags[$key])) {
+                    $candidateNiche = strtolower(trim((string) $tags[$key]));
+                    if (str_contains($candidateNiche, ';')) {
+                        $candidateNiche = trim(explode(';', $candidateNiche)[0]);
+                    }
+                    $niche = $candidateNiche;
+                    break;
+                }
+            }
+
+            if ($niche === '' || in_array($niche, self::EXCLUDED_DISCOVERY_NICHES, true)) {
+                continue;
+            }
+
+            $osmId = (string) (($element['type'] ?? 'node').'/'.($element['id'] ?? ''));
+            if ($osmId === 'node/' || $osmId === '' || isset($seen[$osmId])) {
+                continue;
+            }
+            $seen[$osmId] = true;
+
+            $addressParts = array_filter([
+                $tags['addr:housenumber'] ?? null,
+                $tags['addr:street'] ?? null,
+                $tags['addr:city'] ?? $city,
+            ]);
+
+            $results[] = [
+                'business_name' => $name,
+                'niche' => $niche,
+                'source' => 'osm',
+                'osm_id' => $osmId,
+                'city' => $city,
+                'address' => $tags['addr:full'] ?? ($addressParts ? implode(' ', $addressParts) : null),
+                'phone' => $tags['phone'] ?? $tags['contact:phone'] ?? null,
+                'email' => $email,
+                'facebook_url' => $tags['contact:facebook'] ?? $tags['facebook'] ?? null,
+                'notes' => 'No website listed - verify (OpenStreetMap data may be incomplete).',
+            ];
+        }
+
+        return $results;
+    }
+
     /**
      * @return array{saved: int, checked: int, error: ?string}
      */
