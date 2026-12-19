@@ -1,126 +1,77 @@
 # Caleb's Corner
 
-Personal, single-user Laravel web app for AI assistance, multi-account Gmail, lead finding (OpenStreetMap & pasted links), job tracking, PDF exports, and scheduled follow-ups — plus a read-only public landing site (`/` and `/about`).
+Caleb's Corner is a personal, single-user web application built for Caleb to manage work, outreach, and AI-assisted daily operations from one place.
 
-## Stack
-- Laravel 13, PHP 8.3+, MySQL / MariaDB (XAMPP supported)
-- Blade templates, Bootstrap 5, Bootstrap Icons, vanilla JS (`fetch`)
-- Database queue driver + Laravel Scheduler
-- `laravel/socialite` + Laravel HTTP client for Gmail REST API (no `google/apiclient`)
-- `barryvdh/laravel-dompdf` for lead PDF exports
-- Manual single-user authentication (no public registration, no forgot-password/reset routes, no `laravel/breeze`)
+The product has two public pages and a private application area.
 
-## Setup
+## Public pages
 
-1. Install dependencies:
-   ```sh
-   composer install
-   npm install
-   cp .env.example .env
-   php artisan key:generate
-   ```
+- **Home** — introduces Caleb's Corner, Caleb, and the personal platform behind the app.
+- **About** — shares Caleb's background, education, work experience, timeline, interests, tools, and public photo/video presentation.
 
-2. Create a MySQL database named `calebs_corner` (e.g. via XAMPP phpMyAdmin) and confirm `DB_*` values in `.env`:
-   ```env
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=calebs_corner
-   DB_USERNAME=root
-   DB_PASSWORD=
-   ```
+The public site is read-only. It has no sign-up or public account creation flow.
 
-3. Run migrations:
-   ```sh
-   php artisan migrate
-   ```
+## Private application
 
-4. Create your single login account:
-   ```sh
-   php artisan app:create-user
-   ```
+The owner-only application includes:
 
-5. Build frontend assets and start the server:
-   ```sh
-   npm run build
-   php artisan serve
-   ```
+- a dashboard and assistant experience;
+- Gmail account connection and switching;
+- email reading, drafting, approval, and sending workflows;
+- lead discovery and lead management;
+- pasted-link lead extraction;
+- job discovery and job tracking;
+- outreach history and follow-up reminders;
+- PDF lead exports and stored-file management;
+- settings, AI provider status, password changes, and email signatures;
+- light, responsive interfaces for desktop and mobile.
 
-## Queues & Scheduler
+## AI and integrations
 
-- Queue worker:
-  ```sh
-  php artisan queue:work --tries=1
-  ```
-- Local scheduler (runs `app:process-followups` hourly):
-  ```sh
-  php artisan schedule:work
-  ```
-- Production cron (every minute):
-  ```cron
-  * * * * * cd /path/to/caleb && php artisan schedule:run >> /dev/null 2>&1
-  ```
+The assistant uses an AI router that can prioritize and fall back between providers:
 
-## AI Providers (AiRouter)
+- Google Gemini;
+- Groq;
+- OpenRouter;
+- Cloudflare Workers AI.
 
-Configure provider keys, priority order, and models in `.env` (read through `config/ai.php`):
-- **Google Gemini**: create a key in Google AI Studio → `GEMINI_API_KEY`, `GEMINI_MODEL`
-- **Groq**: create a key in Groq Console (OpenAI-compatible) → `GROQ_API_KEY`, `GROQ_MODEL`
-- **OpenRouter**: create a key on OpenRouter (free models only) → `OPENROUTER_API_KEY`, `OPENROUTER_MODEL=openrouter/free`
-- **Cloudflare Workers AI**: create a token + Account ID in Cloudflare dashboard → `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_MODEL`
+Provider cooldowns and chat history are handled on the server, with API keys kept out of the browser and source-controlled project files.
 
-Optional controls: `AI_PROVIDER_ORDER=gemini,groq,openrouter,cloudflare`, `AI_COOLDOWN_MINUTES=60`, `AI_DAILY_COOLDOWN_MINUTES=1440`, `AI_TIMEOUT_SECONDS=30`.
+Google OAuth and Gmail APIs power connected Gmail accounts. Google account access is separate from the application's own single owner login.
 
-> Note: Confirm current model names and free-tier quotas against each provider's official documentation before production use. All keys stay server-side in `.env`.
+Lead discovery uses OpenStreetMap/Nominatim/Overpass, while pasted public business pages can be analyzed for lead details. Job discovery is backed by public job sources, with optional web-search providers available for broader searches.
 
-## Google OAuth / Gmail Setup
+The public About experience includes Caleb's photo and video assets.
 
-1. Create a project in Google Cloud Console and enable the **Gmail API**.
-2. Configure the OAuth consent screen (add your Gmail addresses as test users while in Testing mode).
-3. Create an OAuth 2.0 Web Client with redirect URI:
-   `http://localhost:8000/auth/google/callback` (match `GOOGLE_REDIRECT_URI` in `.env`).
-4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` in `.env`.
-5. Sign in to Caleb's Corner, go to **Settings → Add Gmail account**, and authorize. Tokens are stored encrypted (`encrypted` cast) and refreshed automatically.
+## Technology
 
-## Public Site & Photos
+- Laravel;
+- Blade;
+- Bootstrap and Bootstrap Icons;
+- Vanilla JavaScript;
+- MySQL/MariaDB;
+- Database queues and scheduled jobs;
+- Laravel Socialite and Gmail REST integration;
+- PDF generation for lead exports.
 
-- `/` and `/about` are read-only public pages with no database access and no sign-up/forgot-password links.
-- `PUBLIC_NOINDEX=true` adds `<meta name="robots" content="noindex,nofollow">`.
-- Home photo is at `public/images/caleb.jpg` and About video is at `public/videos/about.mp4`.
-- Edit footer links directly in `config/links.php`.
+## Testing
 
-## Job Search & Optional Web Search APIs
+The project includes automated feature tests covering owner login behavior, AI provider fallback/cooldowns, Gmail account switching, lead deduplication, approval-gated actions, reminders, public pages, redesign routes/views, job search/import, and other core workflows.
 
-`/jobs` searches three free, no-key public job APIs in parallel (**Remotive**, **Jobicy**, and **Arbeitnow**), caches results for 15 minutes, deduplicates by URL, and lets you bulk-save matches or extract details from any pasted job URL.
+Tests are designed to run independently of the local application database.
 
-To also search the open web (Glassdoor, Indeed, Greenhouse, Lever, company career pages, etc.), add either or both optional keys to `.env`:
-```env
-SERPER_API_KEY=   # Google Search results via serper.dev
-TAVILY_API_KEY=   # Web search results via tavily.com
-```
-When unset, both providers are silently skipped in **All active sources**.
+## Repository and privacy
 
-## Running Tests
+This project is intended for private use and can be kept in a private GitHub repository.
 
-Tests run against an in-memory SQLite database (`phpunit.xml`) so your MySQL database is never modified:
+Sensitive local configuration, environment values, installed dependencies, build output, and the application database should not be committed. The project `.gitignore` and Git history should be reviewed before each push.
 
-```sh
-php artisan test
-```
+## V2 roadmap
 
-## Pushing Safely to a Private Repository
-
-`.env`, `vendor/`, `node_modules/`, and `public/build/` are already gitignored, so secrets are not committed. Create an empty **private** repository on GitHub, then:
-
-```sh
-git remote add origin <your-private-repo-url>
-git push -u origin main
-```
-
-## V2 Roadmap
-
-- Add Claude (Anthropic) / Cloudflare Workers AI keys and expand AI provider options
-- Add `SERPER_API_KEY` and/or `TAVILY_API_KEY` for live open-web job search
-- Add image/attachment upload toggle in Chats so vision-capable models can inspect screenshots and pictures
-- Add deeper Jobs workflow (AI fit scoring, tailored application emails/cover letters)
-- Package app with Docker (`Dockerfile` + `docker-compose.yml` for PHP, MySQL, queue worker, and scheduler) for portable one-command deployment
+- Expand provider options and model configuration.
+- Improve AI fit scoring and tailored application materials for jobs.
+- Add chat attachments and vision support for screenshots and images.
+- Expand open-web job search providers and de-duplication.
+- Improve dashboards, saved views, analytics, and reminders.
+- Improve Gmail draft/reply and account management workflows.
+- Add optional container-based deployment support.
