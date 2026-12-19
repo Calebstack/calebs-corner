@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\ConnectedEmail;
 use App\Models\OutreachLog;
 use App\Models\User;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class GmailService
@@ -58,63 +60,112 @@ class GmailService
     }
 
     /**
+     * Fetch message list using lightweight metadata requests in parallel, with caching.
+     *
      * @return array<int, array<string, mixed>>
      */
-    public function searchMessages(ConnectedEmail $account, string $query = '', int $maxResults = 15): array
-    {
-        $token = $this->ensureValidToken($account);
+    public function searchMessages(
+        ConnectedEmail $account,
+        string $query = '',
+        int $maxResults = 15,
+        bool $forceRefresh = false,
+        bool $metadataOnly = false
+    ): array {
+        $normalizedQuery = trim($query);
+        $limit = max(1, min(50, $maxResults));
+        $cacheKey = sprintf(
+            'gmail:list:%d:%s:%d:%s',
+            $account->id,
+            md5($normalizedQuery),
+            $limit,
+            $metadataOnly ? 'meta' : 'full'
+        );
 
-        $params = ['maxResults' => max(1, min(50, $maxResults))];
-        if (trim($query) !== '') {
-            $params['q'] = trim($query);
+        if ($forceRefresh) {
+            Cache::forget($cacheKey);
         }
 
-        $response = Http::timeout(20)
-            ->withToken($token)
-            ->get(self::API_BASE.'/messages', $params);
+        return Cache::remember($cacheKey, now()->addMinutes(2), function () use ($account, $normalizedQuery, $limit, $metadataOnly): array {
+            $token = $this->ensureValidToken($account);
 
-        $response->throw();
-
-        $items = $response->json('messages', []);
-        $messages = [];
-        foreach ($items as $item) {
-            if (! isset($item['id'])) {
-                continue;
+            $params = ['maxResults' => $limit];
+            if ($normalizedQuery !== '') {
+                $params['q'] = $normalizedQuery;
             }
-            $messages[] = $this->getMessage($account, (string) $item['id']);
-        }
 
-        return $messages;
+            $response = Http::timeout(15)
+                ->withToken($token)
+                ->get(self::API_BASE.'/messages', $params);
+
+            $response->throw();
+
+            $ids = collect($response->json('messages', []))
+                ->pluck('id')
+                ->filter()
+                ->map(fn ($id) => (string) $id)
+                ->values()
+                ->all();
+
+            if ($ids === []) {
+                return [];
+            }
+
+            $format = $metadataOnly ? 'metadata' : 'full';
+            $responses = Http::pool(function (Pool $pool) use ($ids, $token, $format) {
+                $calls = [];
+                foreach ($ids as $id) {
+                    $url = self::API_BASE.'/messages/'.urlencode($id);
+                    $queryParams = $format === 'metadata'
+                        ? [
+                            'format' => 'metadata',
+                            'metadataHeaders' => ['Subject', 'From', 'To', 'Date', 'Message-ID'],
+                        ]
+                        : ['format' => 'full'];
+
+                    $calls[$id] = $pool->as($id)
+                        ->timeout(15)
+                        ->withToken($token)
+                        ->get($url, $queryParams);
+                }
+
+                return $calls;
+            });
+
+            $messages = [];
+            foreach ($ids as $id) {
+                $itemResponse = $responses[$id] ?? null;
+                if (! $itemResponse instanceof \Illuminate\Http\Client\Response || ! $itemResponse->successful()) {
+                    continue;
+                }
+                $messages[] = $this->parseMessagePayload((array) $itemResponse->json(), $id, $metadataOnly);
+            }
+
+            return $messages;
+        });
     }
 
     /**
      * @return array{id: string, thread_id: ?string, subject: string, from: string, to: string, date: string, message_id_header: ?string, snippet: string, body: string}
      */
-    public function getMessage(ConnectedEmail $account, string $messageId): array
+    public function getMessage(ConnectedEmail $account, string $messageId, bool $forceRefresh = false): array
     {
-        $token = $this->ensureValidToken($account);
+        $cacheKey = sprintf('gmail:msg:%d:%s', $account->id, $messageId);
 
-        $response = Http::timeout(20)
-            ->withToken($token)
-            ->get(self::API_BASE.'/messages/'.urlencode($messageId), ['format' => 'full']);
+        if ($forceRefresh) {
+            Cache::forget($cacheKey);
+        }
 
-        $response->throw();
+        return Cache::remember($cacheKey, now()->addMinutes(10), function () use ($account, $messageId): array {
+            $token = $this->ensureValidToken($account);
 
-        $data = $response->json();
-        $headers = collect(data_get($data, 'payload.headers', []))
-            ->mapWithKeys(fn ($header) => [strtolower((string) ($header['name'] ?? '')) => (string) ($header['value'] ?? '')]);
+            $response = Http::timeout(15)
+                ->withToken($token)
+                ->get(self::API_BASE.'/messages/'.urlencode($messageId), ['format' => 'full']);
 
-        return [
-            'id' => (string) ($data['id'] ?? $messageId),
-            'thread_id' => $data['threadId'] ?? null,
-            'subject' => $headers->get('subject', '(no subject)'),
-            'from' => $headers->get('from', ''),
-            'to' => $headers->get('to', ''),
-            'date' => $headers->get('date', ''),
-            'message_id_header' => $headers->get('message-id') ?: null,
-            'snippet' => (string) ($data['snippet'] ?? ''),
-            'body' => $this->extractPlainText((array) ($data['payload'] ?? [])),
-        ];
+            $response->throw();
+
+            return $this->parseMessagePayload((array) $response->json(), $messageId, false);
+        });
     }
 
     /**
@@ -190,9 +241,34 @@ class GmailService
             'thread_id' => $resultThreadId,
         ]);
 
+        // Clear cached inbox list for this account so sent/updated threads refresh cleanly
+        Cache::forget(sprintf('gmail:list:%d:%s:%d:meta', $account->id, md5(''), 15));
+
         return [
             'id' => $gmailMessageId,
             'thread_id' => $resultThreadId,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{id: string, thread_id: ?string, subject: string, from: string, to: string, date: string, message_id_header: ?string, snippet: string, body: string}
+     */
+    private function parseMessagePayload(array $data, string $fallbackId, bool $metadataOnly): array
+    {
+        $headers = collect(data_get($data, 'payload.headers', []))
+            ->mapWithKeys(fn ($header) => [strtolower((string) ($header['name'] ?? '')) => (string) ($header['value'] ?? '')]);
+
+        return [
+            'id' => (string) ($data['id'] ?? $fallbackId),
+            'thread_id' => $data['threadId'] ?? null,
+            'subject' => $headers->get('subject', '(no subject)'),
+            'from' => $headers->get('from', ''),
+            'to' => $headers->get('to', ''),
+            'date' => $headers->get('date', ''),
+            'message_id_header' => $headers->get('message-id') ?: null,
+            'snippet' => (string) ($data['snippet'] ?? ''),
+            'body' => $metadataOnly ? '' : $this->extractPlainText((array) ($data['payload'] ?? [])),
         ];
     }
 

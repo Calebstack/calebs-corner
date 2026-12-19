@@ -13,16 +13,17 @@ class EmailsController extends Controller
     {
         $activeAccount = $gmail->getActiveAccount($request->user());
         $query = trim((string) $request->query('q', ''));
+        $forceRefresh = $request->boolean('refresh');
         $messages = [];
         $selected = null;
         $error = null;
 
         if ($activeAccount && ! $activeAccount->needs_reconnect) {
             try {
+                $messages = $gmail->searchMessages($activeAccount, $query, 15, $forceRefresh, true);
                 if ($request->filled('message')) {
-                    $selected = $gmail->getMessage($activeAccount, (string) $request->query('message'));
+                    $selected = $gmail->getMessage($activeAccount, (string) $request->query('message'), $forceRefresh);
                 }
-                $messages = $gmail->searchMessages($activeAccount, $query, 15);
             } catch (\Throwable $e) {
                 $error = $e->getMessage();
             }

@@ -15,9 +15,16 @@
             @endif
         </small>
     </div>
-    <a class="btn btn-primary btn-sm" href="{{ route('gmail.connect') }}">
-        <i class="bi bi-google me-1"></i> Connect Gmail
-    </a>
+    <div class="d-flex gap-2">
+        @if ($activeAccount)
+            <a class="btn btn-outline-secondary btn-sm" href="{{ route('emails.index', array_filter(['q' => $query, 'message' => $selected['id'] ?? null, 'refresh' => 1])) }}">
+                <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+            </a>
+        @endif
+        <a class="btn btn-primary btn-sm" href="{{ route('gmail.connect') }}">
+            <i class="bi bi-google me-1"></i> Connect Gmail
+        </a>
+    </div>
 </div>
 
 @if ($error)
