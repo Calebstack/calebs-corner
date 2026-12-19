@@ -58,6 +58,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/leads/{lead}', [LeadsController::class, 'destroy'])->name('leads.destroy');
 
     Route::get('/jobs', [JobsController::class, 'index'])->name('jobs.index');
+    Route::get('/jobs/search', [JobsController::class, 'search'])->middleware('throttle:20,1')->name('jobs.search');
+    Route::post('/jobs/import', [JobsController::class, 'import'])->middleware('throttle:20,1')->name('jobs.import');
     Route::post('/jobs', [JobsController::class, 'store'])->name('jobs.store');
     Route::post('/jobs/extract-url', [JobsController::class, 'extractFromUrl'])->middleware('throttle:15,1')->name('jobs.extract.url');
     Route::patch('/jobs/{job}', [JobsController::class, 'update'])->name('jobs.update');

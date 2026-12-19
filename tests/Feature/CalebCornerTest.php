@@ -662,4 +662,103 @@ class CalebCornerTest extends TestCase
             return ! str_contains($html, 'Kabnetic Sig');
         });
     }
+
+    public function test_jobs_keyword_search_extracts_dedupes_and_imports(): void
+    {
+        $user = User::factory()->create();
+        JobListing::create([
+            'title' => 'Existing Laravel Role',
+            'company' => 'Old Co',
+            'url' => 'https://remotive.com/remote-jobs/laravel-existing',
+            'source' => 'remotive',
+            'status' => 'saved',
+        ]);
+
+        Http::fake([
+            'remotive.com/api/remote-jobs*' => Http::response([
+                'jobs' => [
+                    [
+                        'title' => 'Existing Laravel Role',
+                        'company_name' => 'Old Co',
+                        'candidate_required_location' => 'Worldwide',
+                        'url' => 'https://remotive.com/remote-jobs/laravel-existing/',
+                        'job_type' => 'full_time',
+                        'salary' => '$80k - $100k',
+                        'publication_date' => '2026-12-18T10:00:00',
+                        'description' => '<p>Build <strong>Laravel</strong> apps remotely.</p>',
+                        'tags' => ['php', 'laravel'],
+                    ],
+                    [
+                        'title' => 'Senior Laravel Engineer',
+                        'company_name' => 'Bright Labs',
+                        'candidate_required_location' => 'Worldwide',
+                        'url' => 'https://remotive.com/remote-jobs/senior-laravel',
+                        'job_type' => 'full_time',
+                        'salary' => '$110k',
+                        'publication_date' => '2026-12-19T12:00:00',
+                        'description' => '<p>Remote Laravel API role.</p>',
+                        'tags' => ['laravel'],
+                    ],
+                ],
+            ], 200),
+            'jobicy.com/api/v2/remote-jobs*' => Http::response(['error' => 'timeout'], 503),
+            'www.arbeitnow.com/api/job-board-api*' => Http::response([
+                'data' => [
+                    [
+                        'title' => 'Senior Laravel Engineer',
+                        'company_name' => 'Bright Labs',
+                        'location' => 'Berlin',
+                        'remote' => true,
+                        'url' => 'https://remotive.com/remote-jobs/senior-laravel', // duplicate URL
+                        'job_types' => ['Full-time'],
+                        'tags' => ['laravel'],
+                        'created_at' => 1797600000,
+                        'description' => '<p>Duplicate URL should dedupe.</p>',
+                    ],
+                    [
+                        'title' => 'Onsite Laravel Dev',
+                        'company_name' => 'Local GmbH',
+                        'location' => 'Munich',
+                        'remote' => false,
+                        'url' => 'https://arbeitnow.com/jobs/onsite-laravel',
+                        'job_types' => ['Full-time'],
+                        'tags' => ['laravel'],
+                        'created_at' => 1797600000,
+                        'description' => '<p>Onsite role excluded by remote_only.</p>',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->getJson(route('jobs.search', ['keywords' => 'laravel', 'remote_only' => 1]))
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonCount(2, 'jobs')
+            ->assertJsonCount(1, 'errors');
+
+        $jobs = $response->json('jobs');
+        $this->assertSame('Senior Laravel Engineer', $jobs[0]['title']);
+        $this->assertFalse($jobs[0]['already_saved']);
+        $this->assertSame('$110k', $jobs[0]['salary']);
+        $this->assertTrue($jobs[1]['already_saved']);
+
+        $this->actingAs($user)
+            ->postJson(route('jobs.import'), ['jobs' => $jobs])
+            ->assertOk()
+            ->assertJsonPath('saved', 1)
+            ->assertJsonPath('skipped', 1);
+
+        $this->assertDatabaseHas('job_listings', [
+            'title' => 'Senior Laravel Engineer',
+            'company' => 'Bright Labs',
+            'source' => 'remotive',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('jobs.index', ['q' => 'Bright']))
+            ->assertOk()
+            ->assertSee('Senior Laravel Engineer')
+            ->assertDontSee('Existing Laravel Role');
+    }
 }
