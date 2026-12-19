@@ -240,7 +240,7 @@ class CalebCornerTest extends TestCase
 
         Http::fake([
             'nominatim.openstreetmap.org/*' => Http::response([['lat' => '6.5244', 'lon' => '3.3792']]),
-            'overpass-api.de/*' => Http::response([
+            '*overpass*' => Http::response([
                 'elements' => [
                     ['type' => 'node', 'id' => 111, 'tags' => ['name' => 'No Site Bakery', 'phone' => '08012345678']],
                     ['type' => 'node', 'id' => 222, 'tags' => ['name' => 'Has Site Bakery', 'website' => 'https://example.com']],
