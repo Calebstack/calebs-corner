@@ -36,7 +36,7 @@ class CalebCornerTest extends TestCase
 
         $this->get('/about')
             ->assertOk()
-            ->assertSee("Redeemer's University", false)
+            ->assertSee('Redeemer&#039;s University', false)
             ->assertSee('Moat Academy')
             ->assertSee('HOPn')
             ->assertSee('Powersoft Integrated Solutions Ltd');

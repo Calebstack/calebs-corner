@@ -1,22 +1,25 @@
 @extends('layouts.app', ['title' => "Leads — Caleb's Corner"])
 
 @section('content')
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+<div class="page">
+<div class="page-head">
     <div>
-        <h1 class="h3 fw-bold mb-0">Leads</h1>
-        <small class="text-muted-cc">OpenStreetMap data is incomplete — always verify "No website listed - verify".</small>
+        <span class="eyebrow">Prospecting</span>
+        <h1>Leads</h1>
+        <p>OpenStreetMap data is incomplete, so always verify "No website listed - verify".</p>
     </div>
 </div>
 
 <div class="row g-3 mb-4">
     <div class="col-lg-7">
-        <div class="card p-3 h-100">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                <h2 class="h6 fw-bold mb-0"><i class="bi bi-geo-alt text-primary me-1"></i> Discover email leads (Country &rarr; City &rarr; Niche)</h2>
+        <div class="card panel h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="section-title mb-0"><span class="ico"><i class="bi bi-geo-alt"></i></span> Discover email leads</h2>
                 <button type="button" class="btn btn-sm btn-link text-decoration-none p-0" id="osm-refresh-niches" title="Re-fetch fresh niches from OpenStreetMap">
                     <i class="bi bi-arrow-clockwise me-1"></i>Refresh
                 </button>
             </div>
+            <div class="d-flex align-items-center gap-2 mb-3 small text-muted-cc"><span class="step-badge">1</span>Country<i class="bi bi-chevron-right"></i><span class="step-badge">2</span>City<i class="bi bi-chevron-right"></i><span class="step-badge">3</span>Niche</div>
 
             <div class="row g-2 mb-2">
                 <div class="col-sm-4">
@@ -65,8 +68,8 @@
                 </div>
             </form>
 
-            <details class="mt-3 pt-2 border-top">
-                <summary class="small text-muted-cc" style="cursor: pointer;">Manual category search</summary>
+            <details class="mt-3 pt-3 border-top">
+                <summary class="summary-link small"><i class="bi bi-chevron-down"></i> Manual category search</summary>
                 <form method="POST" action="{{ route('leads.search.osm') }}" class="row g-2 align-items-center mt-2">
                     @csrf
                     <div class="col-sm-5"><input class="form-control form-control-sm" name="city" placeholder="City (e.g. Austin, TX)" required></div>
@@ -84,8 +87,8 @@
     </div>
 
     <div class="col-lg-5">
-        <div class="card p-3 h-100">
-            <h2 class="h6 fw-bold mb-2"><i class="bi bi-link-45deg text-primary me-1"></i> Extract from pasted link</h2>
+        <div class="card panel h-100">
+            <h2 class="section-title"><span class="ico is-blue"><i class="bi bi-link-45deg"></i></span> Extract from pasted link</h2>
             <p class="small text-muted-cc mb-2">Paste a Yelp, Facebook, or business page URL and AI will extract the email and business details.</p>
             <form method="POST" action="{{ route('leads.extract.url') }}" class="d-flex gap-2 mb-4">
                 @csrf
@@ -93,7 +96,7 @@
                 <button class="btn btn-primary btn-sm text-nowrap" type="submit">Extract</button>
             </form>
 
-            <h2 class="h6 fw-bold mb-2 pt-2 border-top">Add lead manually</h2>
+            <h2 class="section-title pt-3 border-top"><span class="ico is-green"><i class="bi bi-plus-lg"></i></span> Add lead manually</h2>
             <form method="POST" action="{{ route('leads.store') }}" class="row g-2">
                 @csrf
                 <div class="col-sm-6"><input class="form-control form-control-sm" name="business_name" placeholder="Business name" required></div>
@@ -106,7 +109,7 @@
     </div>
 </div>
 
-<form class="card p-3 mb-3 row g-2 align-items-center" method="GET" action="{{ route('leads.index') }}">
+<form class="card panel mb-3 row g-2 align-items-center mx-0" style="padding:.9rem" method="GET" action="{{ route('leads.index') }}">
     <div class="col-md-3"><input class="form-control form-control-sm" name="search" value="{{ request('search') }}" placeholder="Search business or email"></div>
     <div class="col-md-2"><input class="form-control form-control-sm" name="city" value="{{ request('city') }}" placeholder="City"></div>
     <div class="col-md-2"><input class="form-control form-control-sm" name="niche" value="{{ request('niche') }}" placeholder="Niche"></div>
@@ -132,7 +135,7 @@
     <div class="d-flex justify-content-between align-items-center mb-2">
         <label class="form-check small mb-0">
             <input class="form-check-input" type="checkbox" id="select-all-leads">
-            <span class="form-check-label">Select all on page</span>
+            <span class="form-check-label fw-semibold">Select all on page</span>
         </label>
         <button class="btn btn-outline-secondary btn-sm" type="submit">
             <i class="bi bi-file-earmark-pdf me-1"></i> Export selected PDF
@@ -158,9 +161,9 @@
                         <tr>
                             <td><input class="form-check-input lead-checkbox" type="checkbox" name="ids[]" value="{{ $lead->id }}"></td>
                             <td>
-                                <a class="fw-semibold text-decoration-none" href="{{ route('leads.show', $lead) }}">{{ $lead->business_name }}</a>
+                                <a class="lead-name" href="{{ route('leads.show', $lead) }}">{{ $lead->business_name }}</a>
                                 @if ($lead->source === 'osm' && ! $lead->website)
-                                    <div><span class="badge text-bg-warning-subtle text-warning-emphasis border" style="font-size: 0.7rem;">No website listed - verify</span></div>
+                                    <div><span class="verify-flag"><i class="bi bi-exclamation-triangle"></i> No website listed - verify</span></div>
                                 @endif
                             </td>
                             <td class="small">{{ $lead->niche ?: '—' }} <span class="text-muted-cc">· {{ $lead->city ?: '—' }}</span></td>
@@ -174,21 +177,21 @@
                             <td class="small">
                                 <div class="d-flex flex-wrap align-items-center gap-1">
                                     @if ($srcUrl)
-                                        <a class="badge text-bg-secondary text-decoration-none" href="{{ $srcUrl }}" target="_blank" rel="noopener" title="Open original source in a new tab">
-                                            {{ $lead->source }} <i class="bi bi-box-arrow-up-right ms-1"></i>
+                                        <a class="source-chip" href="{{ $srcUrl }}" target="_blank" rel="noopener" title="Open original source in a new tab">
+                                            {{ $lead->source }} <i class="bi bi-box-arrow-up-right"></i>
                                         </a>
                                     @else
-                                        <span class="badge text-bg-secondary">{{ $lead->source }}</span>
+                                        <span class="source-chip">{{ $lead->source }}</span>
                                     @endif
-                                    <a class="badge text-bg-light text-primary border text-decoration-none" href="{{ $lead->mapsSearchUrl() }}" target="_blank" rel="noopener" title="Verify on Google Maps">
-                                        Maps <i class="bi bi-box-arrow-up-right ms-1"></i>
+                                    <a class="source-chip" href="{{ $lead->mapsSearchUrl() }}" target="_blank" rel="noopener" title="Verify on Google Maps">
+                                        <i class="bi bi-pin-map"></i> Maps
                                     </a>
                                 </div>
                             </td>
-                            <td><span class="badge {{ $lead->status === 'replied' ? 'text-bg-success' : ($lead->status === 'messaged' ? 'text-bg-info' : 'text-bg-light text-dark border') }}">{{ ucfirst($lead->status) }}</span></td>
+                            <td><span class="pill is-{{ $lead->status }}">{{ ucfirst($lead->status) }}</span></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-center text-muted-cc py-4">{{ $emailOnly ? 'No leads with email yet. Pick a country & city above to discover email leads, or switch the filter to "All leads".' : 'No leads yet.' }}</td></tr>
+                        <tr><td colspan="6"><div class="empty-state"><span class="ico"><i class="bi bi-geo-alt"></i></span><h3>No leads here yet</h3><p class="small mb-0">{{ $emailOnly ? 'No leads with email yet. Pick a country & city above to discover email leads, or switch the filter to "All leads".' : 'No leads yet.' }}</p></div></td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -197,6 +200,7 @@
 </form>
 
 {{ $leads->links() }}
+</div>
 @endsection
 
 @push('scripts')

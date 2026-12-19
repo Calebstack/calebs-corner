@@ -1,10 +1,12 @@
 @extends('layouts.app', ['title' => "Jobs — Caleb's Corner"])
 
 @section('content')
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+<div class="page">
+<div class="page-head">
     <div>
-        <h1 class="h3 fw-bold mb-0">Jobs</h1>
-        <small class="text-muted-cc">Search live listings by keyword, extract from any link, and track applications.</small>
+        <span class="eyebrow">Opportunities</span>
+        <h1>Jobs</h1>
+        <p>Search live listings by keyword, extract from any link, and track applications.</p>
     </div>
 </div>
 
@@ -13,10 +15,10 @@
     $hasTavily = filled(config('services.tavily.key'));
 @endphp
 
-<div class="card p-3 mb-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-        <h2 class="h6 fw-bold mb-0"><i class="bi bi-search text-primary me-1"></i> Search jobs by keyword</h2>
-        <small class="text-muted-cc">
+<div class="card panel-lg feature-card mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="section-title mb-0"><span class="ico is-coral"><i class="bi bi-search"></i></span> Search jobs by keyword</h2>
+        <small class="text-muted-cc" style="font-family:var(--font-mono);font-size:.72rem">
             Remotive · Jobicy · Arbeitnow
             @if ($hasSerper) · Serper @endif
             @if ($hasTavily) · Tavily @endif
@@ -25,7 +27,7 @@
 
     <div class="d-flex flex-wrap gap-1 mb-2">
         @foreach (['Laravel', 'PHP', 'Full Stack', 'Web Developer', 'React', 'WordPress'] as $chip)
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-job-chip="{{ $chip }}">{{ $chip }}</button>
+            <button type="button" class="btn-ai-chip" data-job-chip="{{ $chip }}" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff">{{ $chip }}</button>
         @endforeach
     </div>
 
@@ -56,22 +58,22 @@
             </div>
         </div>
         <div class="col-md-2">
-            <button id="job-search-btn" class="btn btn-primary btn-sm w-100" type="submit">
+            <button id="job-search-btn" class="btn btn-primary btn-sm w-100 fw-bold" type="submit">
                 <i class="bi bi-search me-1"></i> Search Jobs
             </button>
         </div>
     </form>
 
-    <div id="job-search-status" class="small text-muted-cc mt-2 d-none"></div>
+    <div id="job-search-status" class="small mt-2 d-none" style="color:rgba(251,248,242,.75)"></div>
 
     <div id="job-search-results-wrap" class="mt-3 d-none">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2" style="border-bottom:1px solid rgba(255,255,255,.18)">
             <div class="form-check mb-0">
                 <input id="job-select-all" class="form-check-input" type="checkbox">
                 <label class="form-check-label small fw-semibold" for="job-select-all">Select all unsaved results</label>
             </div>
             <div class="d-flex gap-2">
-                <button id="job-refresh-btn" class="btn btn-outline-secondary btn-sm" type="button">
+                <button id="job-refresh-btn" class="btn btn-outline-light btn-sm" type="button">
                     <i class="bi bi-arrow-clockwise me-1"></i> Refresh
                 </button>
                 <button id="job-save-selected-btn" class="btn btn-success btn-sm" type="button" disabled>
@@ -85,8 +87,8 @@
 
 <div class="row g-3 mb-4">
     <div class="col-lg-5">
-        <div class="card p-3 h-100">
-            <h2 class="h6 fw-bold mb-2"><i class="bi bi-link-45deg text-primary me-1"></i> Paste job link (AI extract)</h2>
+        <div class="card panel h-100">
+            <h2 class="section-title"><span class="ico is-blue"><i class="bi bi-link-45deg"></i></span> Paste job link (AI extract)</h2>
             <form class="d-flex gap-2" method="POST" action="{{ route('jobs.extract.url') }}">
                 @csrf
                 <input name="url" type="url" class="form-control form-control-sm" placeholder="https://..." required>
@@ -95,8 +97,8 @@
         </div>
     </div>
     <div class="col-lg-7">
-        <div class="card p-3 h-100">
-            <h2 class="h6 fw-bold mb-2"><i class="bi bi-plus-circle text-primary me-1"></i> Add job manually</h2>
+        <div class="card panel h-100">
+            <h2 class="section-title"><span class="ico is-green"><i class="bi bi-plus-lg"></i></span> Add job manually</h2>
             <form class="row g-2" method="POST" action="{{ route('jobs.store') }}">
                 @csrf
                 <div class="col-md-3"><input name="title" class="form-control form-control-sm" placeholder="Title" required></div>
@@ -110,7 +112,7 @@
 </div>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-    <h2 class="h6 fw-bold mb-0">Saved jobs ({{ $jobs->total() }})</h2>
+    <h2 class="section-title mb-0"><span class="ico is-ink"><i class="bi bi-bookmark-star"></i></span> Saved jobs <span class="pill">{{ $jobs->total() }}</span></h2>
     <form class="d-flex flex-wrap gap-2" method="GET" action="{{ route('jobs.index') }}">
         <input class="form-control form-control-sm" style="width: 210px;" name="q" value="{{ request('q') }}" placeholder="Filter saved jobs...">
         <select class="form-select form-select-sm" style="width: 140px;" name="status" onchange="this.form.submit()">
@@ -127,54 +129,54 @@
 </div>
 
 @forelse ($jobs as $job)
-    <div class="card p-3 mb-2">
-        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-            <div style="min-width: 0; flex: 1;">
-                <a class="fw-semibold text-decoration-none" href="{{ $job->url }}" target="_blank" rel="noopener">
-                    {{ $job->title }} <i class="bi bi-box-arrow-up-right small ms-1"></i>
-                </a>
-                <div class="small text-muted-cc">
-                    {{ $job->company }} @if($job->location) · {{ $job->location }} @endif
-                    @if ($job->source)
-                        · <span class="badge text-bg-light border text-dark">{{ str_replace('_', ' ', ucfirst($job->source)) }}</span>
-                    @endif
-                    @if ($job->applied_at) · Applied {{ $job->applied_at->format('M j, Y') }} @endif
-                </div>
-                @if ($job->notes)
-                    <p class="small text-muted-cc mt-1 mb-0">{{ str($job->notes)->limit(240) }}</p>
+    <div class="card row-card">
+        <span class="tile {{ ['applied' => 'is-green', 'interview' => 'is-blue', 'offer' => 'is-green', 'rejected' => 'is-red'][$job->status] ?? '' }}">{{ strtoupper(substr($job->company, 0, 1)) }}</span>
+        <div class="grow">
+            <a class="title" href="{{ $job->url }}" target="_blank" rel="noopener">
+                {{ $job->title }} <i class="bi bi-box-arrow-up-right small ms-1"></i>
+            </a>
+            <div class="small text-muted-cc">
+                {{ $job->company }} @if($job->location) · {{ $job->location }} @endif
+                @if ($job->source)
+                    · <span class="source-chip">{{ str_replace('_', ' ', ucfirst($job->source)) }}</span>
                 @endif
+                @if ($job->applied_at) · Applied {{ $job->applied_at->format('M j, Y') }} @endif
             </div>
-            <div class="d-flex align-items-center gap-2">
-                <form method="POST" action="{{ route('jobs.update', $job) }}" class="d-flex gap-1">
+            @if ($job->notes)
+                <p class="small text-muted-cc mt-1 mb-0">{{ str($job->notes)->limit(240) }}</p>
+            @endif
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="POST" action="{{ route('jobs.update', $job) }}" class="d-flex gap-1">
+                @csrf
+                @method('PATCH')
+                <select class="status-select is-{{ $job->status }}" name="status" onchange="this.form.submit()">
+                    @foreach (['saved', 'applied', 'interview', 'offer', 'rejected'] as $st)
+                        <option value="{{ $st }}" @selected($job->status === $st)>{{ ucfirst($st) }}</option>
+                    @endforeach
+                </select>
+            </form>
+            @if ($job->status !== 'applied')
+                <form method="POST" action="{{ route('jobs.update', $job) }}">
                     @csrf
                     @method('PATCH')
-                    <select class="form-select form-select-sm" name="status" onchange="this.form.submit()">
-                        @foreach (['saved', 'applied', 'interview', 'offer', 'rejected'] as $st)
-                            <option value="{{ $st }}" @selected($job->status === $st)>{{ ucfirst($st) }}</option>
-                        @endforeach
-                    </select>
+                    <input type="hidden" name="status" value="applied">
+                    <button class="btn btn-sm btn-success text-nowrap" type="submit"><i class="bi bi-check2 me-1"></i>Mark applied</button>
                 </form>
-                @if ($job->status !== 'applied')
-                    <form method="POST" action="{{ route('jobs.update', $job) }}">
-                        @csrf
-                        @method('PATCH')
-                        <input type="hidden" name="status" value="applied">
-                        <button class="btn btn-sm btn-success text-nowrap" type="submit">Mark applied</button>
-                    </form>
-                @endif
-                <form method="POST" action="{{ route('jobs.destroy', $job) }}" onsubmit="return confirm('Delete this job?');">
-                    @csrf
-                    @method('DELETE')
-                    <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
-                </form>
-            </div>
+            @endif
+            <form method="POST" action="{{ route('jobs.destroy', $job) }}" onsubmit="return confirm('Delete this job?');">
+                @csrf
+                @method('DELETE')
+                <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete"><i class="bi bi-trash"></i></button>
+            </form>
         </div>
     </div>
 @empty
-    <div class="card p-4 text-center text-muted-cc small">No saved jobs yet. Search above, paste a link, or add one manually.</div>
+    <div class="card empty-state"><span class="ico"><i class="bi bi-briefcase"></i></span><h3>No saved jobs yet</h3><p class="small mb-0">Search above, paste a link, or add one manually.</p></div>
 @endforelse
 
 <div class="mt-3">{{ $jobs->links() }}</div>
+</div>
 @endsection
 
 @push('scripts')
@@ -222,7 +224,7 @@
 
         jobs.forEach((job, idx) => {
             const card = document.createElement('div');
-            card.className = 'border rounded p-3 d-flex gap-2 align-items-start surface';
+            card.className = 'border rounded p-3 d-flex gap-2 align-items-start surface text-body';
 
             const badges = [
                 `<span class="badge text-bg-light border text-dark">${escapeHtml(job.source)}</span>`,

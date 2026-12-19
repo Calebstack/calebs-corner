@@ -1,19 +1,21 @@
 @extends('layouts.app', ['title' => "Emails — Caleb's Corner"])
 
 @section('content')
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+<div class="page">
+<div class="page-head">
     <div>
-        <h1 class="h3 fw-bold mb-0">Emails</h1>
-        <small class="text-muted-cc">
+        <span class="eyebrow">Inbox</span>
+        <h1>Emails</h1>
+        <p>
             @if ($activeAccount)
                 Active account: <strong>{{ $activeAccount->email }}</strong>
                 @if ($activeAccount->needs_reconnect)
-                    <span class="badge text-bg-danger ms-1">Needs reconnect</span>
+                    <span class="pill is-rejected ms-1">Needs reconnect</span>
                 @endif
             @else
                 No Gmail account connected yet
             @endif
-        </small>
+        </p>
     </div>
     <div class="d-flex gap-2">
         @if ($activeAccount)
@@ -32,10 +34,10 @@
 @endif
 
 @if ($pendingEmailActions->isNotEmpty())
-    <div class="card p-3 mb-4">
-        <h2 class="h6 fw-bold mb-2">Pending email approvals</h2>
+    <div class="card panel mb-4">
+        <h2 class="section-title"><span class="ico is-butter"><i class="bi bi-shield-check"></i></span> Pending email approvals</h2>
         @foreach ($pendingEmailActions as $action)
-            <div class="pending-action-card p-3 mb-2">
+            <div class="pending-action-card p-3 ps-4 mb-2">
                 @php
                     $sigIncluded = array_key_exists('include_signature', $action->payload ?? []) ? (bool) $action->payload['include_signature'] : true;
                 @endphp
@@ -66,39 +68,43 @@
 @endif
 
 @if (! $activeAccount)
-    <div class="card p-5 text-center">
-        <i class="bi bi-envelope-open fs-1 text-primary mb-2"></i>
-        <p class="text-muted-cc mb-3">Connect a Google account to read, search, draft, and reply to emails right here.</p>
+    <div class="card empty-state">
+        <span class="ico"><i class="bi bi-envelope-open"></i></span>
+        <h3>No inbox connected yet</h3>
+        <p class="mb-2">Connect a Google account to read, search, draft, and reply to emails right here.</p>
         <div><a class="btn btn-primary" href="{{ route('gmail.connect') }}">Connect Gmail</a></div>
     </div>
 @else
-    <form class="card p-3 mb-3 d-flex flex-row gap-2" method="GET" action="{{ route('emails.index') }}">
+    <form class="card panel mb-3 d-flex flex-row gap-2" style="padding:.75rem" method="GET" action="{{ route('emails.index') }}">
         <input class="form-control" name="q" value="{{ $query }}" placeholder="Search Gmail (e.g. from:alice subject:project)...">
-        <button class="btn btn-primary px-4" type="submit">Search</button>
+        <button class="btn btn-primary px-4 text-nowrap" type="submit"><i class="bi bi-search me-1"></i> Search</button>
     </form>
 
     <div class="row g-3">
         <div class="col-lg-5">
-            <div class="card p-2">
+            <div class="card mail-list">
                 @forelse ($messages as $msg)
-                    <a class="d-block p-3 rounded text-decoration-none text-reset {{ ($selected['id'] ?? null) === $msg['id'] ? 'bg-primary-subtle' : '' }} border-bottom"
+                    <a class="mail-item {{ ($selected['id'] ?? null) === $msg['id'] ? 'is-active' : '' }}"
                        href="{{ route('emails.index', ['q' => $query, 'message' => $msg['id']]) }}">
-                        <div class="fw-semibold text-truncate">{{ $msg['subject'] }}</div>
-                        <div class="small text-muted-cc text-truncate">{{ $msg['from'] }}</div>
-                        <div class="small text-muted-cc text-truncate">{{ $msg['snippet'] }}</div>
+                        <span class="co-avatar flex-none">{{ strtoupper(substr(trim(preg_replace('/[<"].*/', '', $msg['from'])) ?: $msg['from'], 0, 1)) }}</span>
+                        <span style="min-width:0">
+                            <div class="subject text-truncate">{{ $msg['subject'] }}</div>
+                            <div class="from text-truncate">{{ $msg['from'] }}</div>
+                            <div class="snip text-truncate">{{ $msg['snippet'] }}</div>
+                        </span>
                     </a>
                 @empty
-                    <div class="p-4 text-center small text-muted-cc">No messages found.</div>
+                    <div class="empty-state" style="padding:2rem 1rem"><span class="ico"><i class="bi bi-inbox"></i></span><h3>Nothing here</h3><p class="small mb-0">No messages found.</p></div>
                 @endforelse
             </div>
         </div>
 
         <div class="col-lg-7">
-            <div class="card p-4">
+            <div class="card panel-lg">
                 @if ($selected)
                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                         <div>
-                            <h2 class="h5 fw-bold mb-1">{{ $selected['subject'] }}</h2>
+                            <h2 class="h4 mb-2">{{ $selected['subject'] }}</h2>
                             <div class="small text-muted-cc">
                                 <div><strong>From:</strong> {{ $selected['from'] }}</div>
                                 <div><strong>Date:</strong> {{ $selected['date'] }}</div>
@@ -135,16 +141,16 @@
                     <h2 class="h6 fw-bold mb-3">Compose email (queues for approval)</h2>
                 @endif
 
-                <div class="p-3 rounded border mb-4" style="background: var(--cc-surface-soft);">
+                <div class="ai-box mb-4"><div class="inner">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h3 class="h6 fw-bold mb-0"><i class="bi bi-stars text-primary me-1"></i> AI Email Assistant</h3>
                         <span id="email-ai-provider" class="small text-muted-cc"></span>
                     </div>
                     <div class="d-flex flex-wrap gap-1 mb-2">
-                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-ai-chip="Summarize this email in 3 short bullet points.">Summarize</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-ai-chip="Draft a clear, friendly, professional reply to this email.">Smart reply</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-ai-chip="Draft a polite decline to this email.">Polite decline</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-ai-chip="Draft a brief follow-up email checking in on this thread.">Follow-up</button>
+                        <button type="button" class="btn-ai-chip" data-ai-chip="Summarize this email in 3 short bullet points.">Summarize</button>
+                        <button type="button" class="btn-ai-chip" data-ai-chip="Draft a clear, friendly, professional reply to this email.">Smart reply</button>
+                        <button type="button" class="btn-ai-chip" data-ai-chip="Draft a polite decline to this email.">Polite decline</button>
+                        <button type="button" class="btn-ai-chip" data-ai-chip="Draft a brief follow-up email checking in on this thread.">Follow-up</button>
                     </div>
                     <div class="d-flex flex-column gap-2">
                         <textarea id="email-ai-prompt" class="form-control form-control-sm" rows="2" placeholder="Tell AI what to do (e.g. 'Reply saying I am free Tuesday at 2pm' or 'Write a cold outreach email for a local bakery')..."></textarea>
@@ -158,7 +164,7 @@
                         </div>
                         <div id="email-ai-summary" class="small p-2 rounded surface border d-none" style="white-space: pre-wrap;"></div>
                     </div>
-                </div>
+                </div></div>
 
                 <form id="email-compose-form" method="POST" action="{{ route('emails.send') }}">
                     @csrf
@@ -189,6 +195,7 @@
         </div>
     </div>
 @endif
+</div>
 @endsection
 
 @push('scripts')

@@ -1,22 +1,127 @@
 @extends('layouts.public', ['title' => "Caleb's Corner"])
 
 @section('content')
-<section class="hero-shell">
+@php
+    $letters = str_split('Caleb');
+    $marquee = ['Pull up a chair', 'Coffee is loading', 'Pixels get pushed here', 'Bugs get squashed here', 'VIP only', 'Shoes off, ideas on', 'No sign-ups. Ever.', 'Welcome in'];
+@endphp
+
+<section class="hero">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
     <div class="container">
         <div class="row align-items-center g-5">
             <div class="col-lg-7">
-                <h1 class="hero-name mb-4">Caleb</h1>
-                <p class="lead mb-2">Welcome to Caleb's Corner. This is where I chill and get my work done.</p>
-                <p class="text-muted-cc fs-5 mb-4">No login for you guys. VIP only.</p>
-                <a class="btn btn-primary btn-lg rounded-pill px-4" href="{{ route('public.about') }}">
-                    About <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-            <div class="col-lg-5">
-                <div class="photo-frame mx-auto" style="max-width: 380px;">
-                    <img src="{{ asset('images/caleb.jpg') }}" alt="Caleb">
+                <span class="status-chip reveal"><span class="ping"></span> The corner is open &middot; come on in</span>
+
+                <h1 class="hero-name" aria-label="Caleb">
+                    @foreach ($letters as $i => $ch)<span class="ch" style="--i:{{ $i }}">{{ $ch }}</span>@endforeach
+                    <svg class="squiggle" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12 C 30 2, 50 2, 75 11 S 125 20, 150 10 S 205 2, 230 11 S 280 18, 297 8" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>
+                </h1>
+
+                <p class="hero-lead reveal" style="--d:150ms">Welcome to <strong>Caleb's Corner</strong>. This is where I chill, dream up websites, and get my work done. Mostly in that order.</p>
+
+                <div class="d-flex flex-wrap align-items-center gap-3 reveal" style="--d:250ms">
+                    <a class="btn-ink" href="{{ route('public.about') }}">Meet the human <i class="bi bi-arrow-right"></i></a>
+                    <span class="vip-sign"><i class="bi bi-door-closed-fill"></i> No login for you guys. VIP only.</span>
                 </div>
             </div>
+
+            <div class="col-lg-5">
+                <div class="photo-stage reveal" style="--d:200ms">
+                    <div class="photo-halo"></div>
+                    <div class="spin-badge" aria-hidden="true">
+                        <svg class="ring" viewBox="0 0 120 120"><defs><path id="ringpath" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs><text><textPath href="#ringpath">Hello there &middot; Hello there &middot; Hello there &middot;</textPath></text></svg>
+                        <i class="bi bi-hand-thumbs-up-fill"></i>
+                    </div>
+                    <div class="photo-arch">
+                        <div class="watermark">@include('partials.logo', ['size' => 120])</div>
+                        <img src="{{ asset('images/caleb.jpg') }}" alt="Caleb" onerror="this.style.display='none'">
+                    </div>
+                    <span class="sticker s1"><i class="bi bi-cup-hot-fill" style="color:var(--co-coral-ink)"></i> Powered by coffee</span>
+                    <span class="sticker s2"><i class="bi bi-brush-fill"></i> Pixel perfectionist</span>
+                    <span class="sticker s3"><i class="bi bi-lightning-charge-fill"></i> Ships things</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="marquee-band" aria-hidden="true">
+    <div class="marquee-track">
+        @for ($r = 0; $r < 2; $r++)
+            <div class="d-flex">
+                @foreach ($marquee as $m)
+                    <span class="marquee-item">{{ $m }} <i class="bi bi-asterisk"></i></span>
+                @endforeach
+            </div>
+        @endfor
+    </div>
+</div>
+
+<section class="pub-section">
+    <div class="container">
+        <div class="mb-5 reveal">
+            <span class="eyebrow">What goes on in here</span>
+            <h2 class="pub-h2 mt-2">A tour of <em>the corner</em></h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4 reveal">
+                <div class="bento-card is-butter">
+                    <span class="num-bg">01</span>
+                    <div><div class="big-ico"><i class="bi bi-code-slash"></i></div></div>
+                    <div><h3>Where code gets written</h3><p>Late-night Laravel, tidy databases and the occasional victory dance when the tests finally pass.</p></div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal" style="--d:100ms">
+                <div class="bento-card">
+                    <span class="num-bg">02</span>
+                    <div><div class="big-ico" style="background:var(--co-coral)"><i class="bi bi-palette-fill"></i></div></div>
+                    <div><h3>Where pixels get pushed</h3><p>Layouts, logos, magazine covers. If it can be nudged two pixels left, it will be.</p></div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal" style="--d:200ms">
+                <div class="bento-card is-blue">
+                    <span class="num-bg">03</span>
+                    <div><div class="big-ico"><i class="bi bi-rocket-takeoff-fill"></i></div></div>
+                    <div><h3>Where ideas ship</h3><p>Sketch on a napkin today, live link tomorrow. Small tools, big smiles.</p></div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-6 reveal">
+                <div class="bento-card is-coral" style="min-height:220px">
+                    <span class="num-bg">04</span>
+                    <div><div class="big-ico"><i class="bi bi-shield-lock-fill"></i></div></div>
+                    <div><h3>The VIP back office</h3><p>There's a private room behind the login button. Only one person has the key, and it isn't you (sorry!).</p></div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-6 reveal" style="--d:100ms">
+                <div class="bento-card" style="min-height:220px;background:var(--co-butter-soft)">
+                    <span class="num-bg">05</span>
+                    <div><div class="big-ico" style="background:var(--co-green)"><i class="bi bi-emoji-smile-fill"></i></div></div>
+                    <div><h3>Where good vibes live</h3><p>Friendly visitors welcome. Bring snacks, opinions about fonts, or both.</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pub-section">
+    <div class="container">
+        <div class="row g-4 text-center">
+            <div class="col-6 col-md-3 reveal"><div class="big-fact"><div class="num"><span data-count="1">0</span></div><p>human, one corner, zero interns</p></div></div>
+            <div class="col-6 col-md-3 reveal" style="--d:80ms"><div class="big-fact"><div class="num"><span data-count="100">0</span>%</div><p>handcrafted, never copy-pasted</p></div></div>
+            <div class="col-6 col-md-3 reveal" style="--d:160ms"><div class="big-fact"><div class="num"><span data-count="24">0</span>/7</div><p>of thinking about the next feature</p></div></div>
+            <div class="col-6 col-md-3 reveal" style="--d:240ms"><div class="big-fact"><div class="num"><span data-count="0">0</span></div><p>sign-ups required. Seriously.</p></div></div>
+        </div>
+    </div>
+</section>
+
+<section class="pub-section">
+    <div class="container">
+        <div class="cta-band reveal">
+            <span class="eyebrow" style="color:rgba(251,248,242,.6)">Curious?</span>
+            <h2 class="mt-2">Want the full backstory?</h2>
+            <p>Where I studied, what I've built, and a few embarrassingly honest fun facts.</p>
+            <a class="btn-ink" href="{{ route('public.about') }}">Read about Caleb <i class="bi bi-arrow-right"></i></a>
         </div>
     </div>
 </section>

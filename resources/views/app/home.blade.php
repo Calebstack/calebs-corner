@@ -1,12 +1,12 @@
-@extends('layouts.app', ['title' => "Home — Caleb's Corner"])
+@extends('layouts.app', ['title' => "Caleb's Assistant — Caleb's Corner"])
 
 @section('sidebar_extra')
-    <div class="pt-2 border-top d-flex flex-column gap-2 overflow-hidden">
+    <div class="co-side-section">
+        <div class="co-nav-label mb-0">Assistant chats</div>
         <a class="btn btn-primary btn-sm w-100" href="{{ route('home') }}?new=1">
             <i class="bi bi-plus-lg me-1"></i> New chat
         </a>
-        <div class="small text-uppercase text-muted-cc fw-semibold px-1" style="font-size: 0.7rem;">Recent chats</div>
-        <div class="d-grid gap-1 overflow-y-auto" style="max-height: 36vh;">
+        <div class="d-grid gap-1 overflow-y-auto" style="max-height: 30vh;">
             @forelse ($conversations as $chat)
                 <div class="chat-history-item {{ $conversation?->id === $chat->id ? 'active' : '' }}">
                     <a href="{{ route('chats.show', $chat) }}" title="{{ $chat->title }}">{{ $chat->title }}</a>
@@ -14,7 +14,7 @@
                         <button class="btn btn-sm btn-link text-muted-cc p-0 px-1" type="button" data-bs-toggle="dropdown" aria-label="Chat options">
                             <i class="bi bi-three-dots"></i>
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <ul class="dropdown-menu dropdown-menu-end">
                             <li>
                                 <button class="dropdown-item small" type="button" data-rename-url="{{ route('chats.update', $chat) }}" data-rename-title="{{ $chat->title }}" onclick="renameChat(this)">
                                     <i class="bi bi-pencil me-1"></i> Rename
@@ -40,30 +40,36 @@
 @endsection
 
 @section('content')
-<div class="mx-auto" style="max-width: 920px;">
+<div class="page assistant-wrap">
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Your sidekick</span>
+            <h1>Caleb's Assistant</h1>
+            <p>Check emails, hunt leads, extract jobs, export PDFs and draft follow-ups, all by just asking.</p>
+        </div>
+    </div>
+
     @if ($dueReminders->isNotEmpty())
-        <div class="card p-3 mb-3">
+        <div class="card panel mb-3">
             <div class="d-flex align-items-center justify-content-between mb-2">
-                <h2 class="h6 fw-bold mb-0"><i class="bi bi-bell text-primary me-1"></i> Due follow-ups</h2>
-                <span class="badge text-bg-primary">{{ $dueReminders->count() }}</span>
+                <h2 class="section-title mb-0"><span class="ico is-butter"><i class="bi bi-bell"></i></span> Due follow-ups</h2>
+                <span class="pill is-cooling">{{ $dueReminders->count() }} due</span>
             </div>
-            <div class="d-grid gap-2">
-                @foreach ($dueReminders as $reminder)
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small border-top pt-2">
-                        <div>
-                            <a class="fw-semibold text-decoration-none" href="{{ route('leads.show', $reminder->lead) }}">{{ $reminder->lead->business_name }}</a>
-                            <span class="text-muted-cc ms-1">· due {{ $reminder->due_at->diffForHumans() }}</span>
-                        </div>
-                        <span class="badge {{ $reminder->status === 'drafted' ? 'text-bg-warning' : 'text-bg-secondary' }}">{{ $reminder->status }}</span>
+            @foreach ($dueReminders as $reminder)
+                <div class="mini-row">
+                    <div>
+                        <a class="fw-semibold text-decoration-none" href="{{ route('leads.show', $reminder->lead) }}">{{ $reminder->lead->business_name }}</a>
+                        <span class="text-muted-cc ms-1 small">due {{ $reminder->due_at->diffForHumans() }}</span>
                     </div>
-                @endforeach
-            </div>
+                    <span class="badge {{ $reminder->status === 'drafted' ? 'text-bg-warning' : 'text-bg-secondary' }}">{{ $reminder->status }}</span>
+                </div>
+            @endforeach
         </div>
     @endif
 
     <div id="pending-actions-container" class="d-grid gap-2 mb-3">
         @foreach ($pendingActions as $action)
-            <div class="pending-action-card p-3" id="pending-action-{{ $action->id }}">
+            <div class="pending-action-card p-3 ps-4" id="pending-action-{{ $action->id }}">
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                     <div>
                         <span class="badge text-bg-warning me-1">Approval required</span>
@@ -89,8 +95,8 @@
         @endforeach
     </div>
 
-    <div class="card p-3 p-lg-4">
-        <div id="messages" class="d-flex flex-column gap-3 mb-4" style="min-height: 52vh; max-height: 62vh; overflow-y: auto;">
+    <div class="card chat-card">
+        <div id="messages" class="chat-stream">
             @forelse (($conversation?->messages ?? collect()) as $message)
                 <div class="{{ $message->role === 'user' ? 'ms-auto chat-bubble-user' : 'me-auto chat-bubble-assistant' }} p-3">
                     <div>{{ $message->content }}</div>
@@ -99,31 +105,39 @@
                     @endif
                 </div>
             @empty
-                <div id="empty-chat-hint" class="text-center text-muted-cc my-auto py-5">
-                    <i class="bi bi-stars fs-1 text-primary d-block mb-2"></i>
-                    <h2 class="h5 fw-bold text-body mb-1">Welcome back, Caleb</h2>
-                    <p class="small mb-0">Ask me to check emails, find leads, extract a job URL, export PDFs, or draft a follow-up.</p>
+                <div id="empty-chat-hint" class="chat-intro">
+                    @include('partials.logo', ['size' => 64])
+                    <h2>Welcome back, Caleb.</h2>
+                    <p class="text-muted-cc mb-0">What are we getting done today? Pick a starter or just type.</p>
+                    <div class="chip-row">
+                        <button type="button" class="prompt-chip" data-prompt-chip="Check my latest emails and summarise anything important.">Check my emails</button>
+                        <button type="button" class="prompt-chip" data-prompt-chip="Find me new leads for businesses without a website.">Find leads</button>
+                        <button type="button" class="prompt-chip" data-prompt-chip="Draft a friendly follow-up for my leads that haven't replied.">Draft a follow-up</button>
+                        <button type="button" class="prompt-chip" data-prompt-chip="Show me remote Laravel jobs I should apply to.">Hunt jobs</button>
+                    </div>
                 </div>
             @endforelse
         </div>
 
-        <form id="assistant-form" class="d-flex flex-column gap-2">
+        <form id="assistant-form" class="composer">
             @csrf
             <input type="hidden" name="conversation_id" value="{{ request()->boolean('new') ? '' : $conversation?->id }}">
-            <textarea name="message" class="form-control" rows="2" placeholder="Ask Caleb's Corner..." required></textarea>
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <button class="btn btn-sm btn-outline-primary" type="button" data-voice-mic title="Speak">
-                        <i class="bi bi-mic"></i>
+            <div class="composer-box">
+                <textarea name="message" class="form-control" rows="2" placeholder="Ask Caleb's Corner anything..." required></textarea>
+                <div class="composer-bar">
+                    <div class="d-flex align-items-center gap-2">
+                        <button class="icon-btn" type="button" data-voice-mic title="Speak">
+                            <i class="bi bi-mic"></i>
+                        </button>
+                        <label class="read-aloud" data-read-aloud-wrap>
+                            <input class="form-check-input" type="checkbox" data-read-aloud>
+                            <span><i class="bi bi-volume-up me-1"></i>Read aloud</span>
+                        </label>
+                    </div>
+                    <button id="assistant-send-btn" class="btn btn-primary send-btn px-4" type="submit">
+                        Send <i class="bi bi-arrow-up-right"></i>
                     </button>
-                    <label class="form-check form-check-inline mb-0 small" data-read-aloud-wrap>
-                        <input class="form-check-input" type="checkbox" data-read-aloud>
-                        <span class="form-check-label">Read aloud</span>
-                    </label>
                 </div>
-                <button id="assistant-send-btn" class="btn btn-primary px-4" type="submit">
-                    <i class="bi bi-send me-1"></i> Send
-                </button>
             </div>
         </form>
     </div>

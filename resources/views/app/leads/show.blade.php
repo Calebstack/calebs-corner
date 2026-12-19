@@ -1,18 +1,20 @@
 @extends('layouts.app', ['title' => $lead->business_name . " — Caleb's Corner"])
 
 @section('content')
+<div class="page">
 <div class="mb-3">
-    <a class="small text-decoration-none" href="{{ route('leads.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Leads</a>
+    <a class="back-link" href="{{ route('leads.index') }}"><i class="bi bi-arrow-left"></i> Back to Leads</a>
 </div>
 
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+<div class="page-head">
     <div>
-        <h1 class="h3 fw-bold mb-1">{{ $lead->business_name }}</h1>
+        <span class="eyebrow">Lead &middot; <span class="pill is-{{ $lead->status }}" style="vertical-align:middle">{{ ucfirst($lead->status) }}</span></span>
+        <h1>{{ $lead->business_name }}</h1>
         <div class="small text-muted-cc">
             {{ $lead->niche ?: 'General' }} · {{ $lead->city ?: 'Unknown city' }} · Source: {{ $lead->source }}
         </div>
         @if ($lead->source === 'osm' && ! $lead->website)
-            <span class="badge text-bg-warning-subtle text-warning-emphasis border mt-2">No website listed - verify</span>
+            <span class="verify-flag"><i class="bi bi-exclamation-triangle"></i> No website listed - verify</span>
         @endif
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -53,8 +55,8 @@
 
 <div class="row g-3">
     <div class="col-lg-7">
-        <div class="card p-4 mb-3">
-            <h2 class="h6 fw-bold mb-3">Details &amp; notes</h2>
+        <div class="card panel-lg mb-3">
+            <h2 class="section-title"><span class="ico is-blue"><i class="bi bi-card-text"></i></span> Details &amp; notes</h2>
             <form method="POST" action="{{ route('leads.update', $lead) }}">
                 @csrf
                 @method('PATCH')
@@ -88,10 +90,10 @@
             </form>
         </div>
 
-        <div class="card p-4">
-            <h2 class="h6 fw-bold mb-3">Outreach history</h2>
+        <div class="card panel-lg">
+            <h2 class="section-title"><span class="ico is-green"><i class="bi bi-clock-history"></i></span> Outreach history</h2>
             @forelse ($lead->outreachLogs as $log)
-                <div class="border-top pt-2 mt-2 small">
+                <div class="history-item small">
                     <div class="d-flex justify-content-between">
                         <strong>{{ $log->subject ?: '(no subject)' }}</strong>
                         <span class="text-muted-cc">{{ $log->sent_at?->format('M j, Y H:i') }}</span>
@@ -107,13 +109,13 @@
 
     <div class="col-lg-5">
         @if ($pendingOutreach->isNotEmpty())
-            <div class="card p-3 mb-3">
-                <h2 class="h6 fw-bold mb-2">Pending approval for this lead</h2>
+            <div class="card panel mb-3">
+                <h2 class="section-title"><span class="ico is-butter"><i class="bi bi-shield-check"></i></span> Pending approval for this lead</h2>
                 @foreach ($pendingOutreach as $action)
                     @php
                         $sigIncluded = array_key_exists('include_signature', $action->payload ?? []) ? (bool) $action->payload['include_signature'] : true;
                     @endphp
-                    <div class="pending-action-card p-3 mb-2">
+                    <div class="pending-action-card p-3 ps-4 mb-2">
                         <div class="small mb-1">
                             <strong>{{ $action->payload['subject'] ?? '(no subject)' }}</strong>
                             <span class="badge {{ $sigIncluded ? 'text-bg-primary-subtle text-primary-emphasis' : 'text-bg-secondary' }} ms-1">
@@ -139,16 +141,16 @@
             </div>
         @endif
 
-        <div class="card p-4 mb-3">
+        <div class="card panel-lg feature-card mb-3">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h2 class="h6 fw-bold mb-0">Generate outreach email</h2>
-                <span id="outreach-provider" class="small text-muted-cc"></span>
+                <h2 class="section-title mb-0"><span class="ico is-coral"><i class="bi bi-stars"></i></span> Generate outreach email</h2>
+                <span id="outreach-provider" class="small text-muted-cc" style="font-family:var(--font-mono)"></span>
             </div>
             <div class="mb-2">
                 <label class="form-label small">Angle or observation (optional)</label>
                 <textarea id="outreach-angle" class="form-control form-control-sm" rows="2" placeholder="Example: They sell exquisite drinks and could use stronger social presence."></textarea>
             </div>
-            <button id="generate-outreach" class="btn btn-outline-primary btn-sm w-100 mb-3" type="button">
+            <button id="generate-outreach" class="btn btn-light btn-sm w-100 mb-3 fw-bold" type="button">
                 <i class="bi bi-stars me-1"></i> Generate tailored email
             </button>
             <form method="POST" action="{{ route('leads.outreach.queue', $lead) }}">
@@ -165,15 +167,15 @@
                     <button class="btn btn-primary btn-sm" type="submit">
                         <i class="bi bi-shield-check me-1"></i> Queue to send — requires approval
                     </button>
-                    <button class="btn btn-outline-secondary btn-sm" type="submit" formaction="{{ route('emails.draft') }}">
+                    <button class="btn btn-outline-light btn-sm" type="submit" formaction="{{ route('emails.draft') }}">
                         <i class="bi bi-file-earmark-text me-1"></i> Save Gmail Draft
                     </button>
                 </div>
             </form>
-            <div id="outreach-error" class="small text-danger mt-2"></div>
+            <div id="outreach-error" class="small mt-2" style="color:#ffb4a6"></div>
         </div>
-        <div class="card p-4">
-            <h2 class="h6 fw-bold mb-3">Schedule follow-up</h2>
+        <div class="card panel-lg">
+            <h2 class="section-title"><span class="ico is-butter"><i class="bi bi-alarm"></i></span> Schedule follow-up</h2>
             <form method="POST" action="{{ route('leads.followups.store', $lead) }}" class="mb-3">
                 @csrf
                 <div class="mb-2">
@@ -183,15 +185,16 @@
                 <button class="btn btn-primary btn-sm w-100" type="submit">Schedule reminder</button>
             </form>
             @forelse ($lead->reminders as $reminder)
-                <div class="border-top pt-2 mt-2 small d-flex justify-content-between align-items-center">
+                <div class="mini-row small">
                     <span>{{ $reminder->due_at->format('M j, Y H:i') }}</span>
-                    <span class="badge text-bg-secondary">{{ $reminder->status }}</span>
+                    <span class="pill is-{{ $reminder->status === 'drafted' ? 'drafted' : 'waiting' }}">{{ $reminder->status }}</span>
                 </div>
             @empty
                 <div class="small text-muted-cc">No reminders scheduled.</div>
             @endforelse
         </div>
     </div>
+</div>
 </div>
 @endsection
 
