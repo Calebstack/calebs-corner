@@ -25,7 +25,7 @@ class GroqProvider implements AiProviderInterface
         }
 
         $payload = [
-            'model' => (string) ($config['model'] ?? 'llama-3.3-70b-versatile'),
+            'model' => (string) ($config['model'] ?? 'openai/gpt-oss-120b'),
             'messages' => array_values($messages),
         ];
         if ($options['json'] ?? false) {

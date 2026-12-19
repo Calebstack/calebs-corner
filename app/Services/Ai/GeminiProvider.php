@@ -48,7 +48,7 @@ class GeminiProvider implements AiProviderInterface
         }
 
         $baseUrl = rtrim((string) ($config['base_url'] ?? 'https://generativelanguage.googleapis.com/v1beta'), '/');
-        $model = urlencode((string) ($config['model'] ?? 'gemini-2.0-flash'));
+        $model = urlencode((string) ($config['model'] ?? 'gemini-3.5-flash'));
 
         $response = Http::timeout((int) config('ai.timeout_seconds', 30))
             ->withHeaders(['x-goog-api-key' => $apiKey])
