@@ -94,4 +94,26 @@
         <button class="btn btn-primary" type="submit">Change password</button>
     </form>
 </div>
+
+<div class="card p-4 mt-3">
+    <h2 class="h5 fw-bold mb-3">Email signature</h2>
+    <p class="small text-muted-cc">Paste trusted HTML for the signature appended to Gmail drafts and sent messages. Logo images should use public HTTPS URLs.</p>
+    <form method="POST" action="{{ route('settings.signature') }}">
+        @csrf
+        @method('PATCH')
+        <textarea id="signature-html" class="form-control font-monospace" name="email_signature_html" rows="8" maxlength="30000">{{ auth()->user()->email_signature_html }}</textarea>
+        <div class="mt-3">
+            <div class="small fw-semibold mb-2">Preview</div>
+            <iframe id="signature-preview" class="border rounded bg-white w-100" style="height:220px" sandbox></iframe>
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Save signature</button>
+    </form>
+</div>
+<script>
+const signatureInput = document.getElementById('signature-html');
+const signaturePreview = document.getElementById('signature-preview');
+const updateSignaturePreview = () => signaturePreview.srcdoc = signatureInput.value;
+signatureInput.addEventListener('input', updateSignaturePreview);
+updateSignaturePreview();
+</script>
 @endsection

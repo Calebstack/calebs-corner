@@ -53,6 +53,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/leads/{lead}', [LeadsController::class, 'update'])->name('leads.update');
     Route::post('/leads/{lead}/mark-messaged', [LeadsController::class, 'markMessaged'])->name('leads.mark.messaged');
     Route::post('/leads/{lead}/followups', [LeadsController::class, 'scheduleFollowup'])->name('leads.followups.store');
+    Route::post('/leads/{lead}/generate-outreach', [LeadsController::class, 'generateOutreach'])->middleware('throttle:10,1')->name('leads.outreach.generate');
+    Route::post('/leads/{lead}/queue-outreach', [LeadsController::class, 'queueOutreach'])->middleware('throttle:10,1')->name('leads.outreach.queue');
     Route::delete('/leads/{lead}', [LeadsController::class, 'destroy'])->name('leads.destroy');
 
     Route::get('/jobs', [JobsController::class, 'index'])->name('jobs.index');
@@ -67,6 +69,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::patch('/settings/password', [SettingsController::class, 'password'])->name('settings.password');
+    Route::patch('/settings/signature', [SettingsController::class, 'signature'])->name('settings.signature');
 
     Route::get('/gmail/connect', [GmailController::class, 'redirect'])->name('gmail.connect');
     Route::post('/gmail/accounts/{connectedEmail}/activate', [GmailController::class, 'activate'])->name('gmail.activate');

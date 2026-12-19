@@ -24,4 +24,17 @@ class SettingsController extends Controller
         $request->user()->update(['password' => Hash::make($data['password'])]);
         return back()->with('success', 'Password changed.');
     }
+
+    public function signature(Request $request)
+    {
+        $data = $request->validate([
+            'email_signature_html' => ['nullable', 'string', 'max:30000'],
+        ]);
+
+        $request->user()->update([
+            'email_signature_html' => $data['email_signature_html'] ?: null,
+        ]);
+
+        return back()->with('success', 'Email signature saved.');
+    }
 }

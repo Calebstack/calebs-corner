@@ -106,6 +106,22 @@
     </div>
 
     <div class="col-lg-5">
+        <div class="card p-4 mb-3">
+            <h2 class="h6 fw-bold mb-3">Generate outreach email</h2>
+            <div class="mb-2">
+                <label class="form-label small">Angle or observation (optional)</label>
+                <textarea id="outreach-angle" class="form-control form-control-sm" rows="2" placeholder="Example: They sell exquisite drinks and could use stronger social presence."></textarea>
+            </div>
+            <button id="generate-outreach" class="btn btn-outline-primary btn-sm w-100 mb-3" type="button">Generate tailored email</button>
+            <form method="POST" action="{{ route('leads.outreach.queue', $lead }}">
+                @csrf
+                <input class="form-control form-control-sm mb-2" name="to" type="email" value="{{ $lead->email }}" placeholder="Recipient email" required>
+                <input id="outreach-subject" class="form-control form-control-sm mb-2" name="subject" placeholder="Subject" required>
+                <textarea id="outreach-body" class="form-control form-control-sm mb-2" name="body" rows="10" placeholder="Generated email will appear here." required></textarea>
+                <button class="btn btn-primary btn-sm w-100" type="submit">Queue to send — requires approval</button>
+            </form>
+            <div id="outreach-error" class="small text-danger mt-2"></div>
+        </div>
         <div class="card p-4">
             <h2 class="h6 fw-bold mb-3">Schedule follow-up</h2>
             <form method="POST" action="{{ route('leads.followups.store', $lead) }}" class="mb-3">
@@ -127,4 +143,31 @@
         </div>
     </div>
 </div>
+<script>
+document.getElementById('generate-outreach').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const error = document.getElementById('outreach-error');
+    button.disabled = true;
+    error.textContent = '';
+    try {
+        const response = await fetch('{{ route('leads.outreach.generate', $lead) }}', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}',
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({angle: document.getElementById('outreach-angle').value}),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Could not generate outreach.');
+        document.getElementById('outreach-subject').value = data.subject;
+        document.getElementById('outreach-body').value = data.body;
+    } catch (e) {
+        error.textContent = e.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
 @endsection

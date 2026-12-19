@@ -11,6 +11,7 @@ use App\Services\WebPageFetcher;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use App\Models\PendingAction;
 
 class LeadsController extends Controller
 {
@@ -113,6 +114,50 @@ class LeadsController extends Controller
         ]);
 
         return back()->with('success', 'Follow-up reminder scheduled.');
+    }
+
+    public function generateOutreach(Request $request, Lead $lead, AiRouter $router)
+    {
+        $angle = $request->validate(['angle' => ['nullable', 'string', 'max:1000']])['angle'] ?? null;
+        $history = $lead->outreachLogs()->latest('sent_at')->limit(5)->get()->map(fn ($log) => "Subject: {$log->subject}\n{$log->body}")->implode("\n\n");
+
+        $prompt = [
+            ['role' => 'system', 'content' => 'Write a highly specific, believable cold outreach email for the supplied business. Do not invent facts, ratings, reviews, or customer counts. Keep the pitch natural and concise. Respond ONLY as JSON with subject and body keys.'],
+            ['role' => 'user', 'content' => "Business: {$lead->business_name}\nNiche: {$lead->niche}\nCity: {$lead->city}\nAddress: {$lead->address}\nWebsite: {$lead->website}\nNotes: {$lead->notes}\nUser observation/angle: {$angle}\nPrior outreach:\n{$history}"],
+        ];
+
+        $result = $router->extractJson($prompt);
+        if (! is_array($result['result']) || empty($result['result']['subject']) || empty($result['result']['body'])) {
+            return response()->json(['ok' => false, 'error' => $result['error'] ?? 'The AI could not generate a usable email.'], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'subject' => $result['result']['subject'],
+            'body' => $result['result']['body'],
+        ]);
+    }
+
+    public function queueOutreach(Request $request, Lead $lead)
+    {
+        $data = $request->validate([
+            'to' => ['required', 'email', 'max:255'],
+            'subject' => ['required', 'string', 'max:255'],
+            'body' => ['required', 'string', 'max:30000'],
+        ]);
+
+        PendingAction::create([
+            'type' => 'send_email',
+            'status' => 'pending',
+            'payload' => [
+                'to' => $data['to'],
+                'subject' => $data['subject'],
+                'body' => $data['body'],
+                'lead_id' => $lead->id,
+            ],
+        ]);
+
+        return back()->with('success', 'Outreach queued for approval. Nothing has been sent.');
     }
 
     public function destroy(Lead $lead)

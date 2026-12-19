@@ -180,7 +180,7 @@ class GmailService
         ?string $inReplyTo = null
     ): array {
         $token = $this->ensureValidToken($account);
-        $raw = $this->buildMimeMessage($account->email, $to, $subject, $body, $inReplyTo);
+        $raw = $this->buildMimeMessage($account, $to, $subject, $body, $inReplyTo);
 
         $message = ['raw' => $raw];
         if ($threadId) {
@@ -213,7 +213,7 @@ class GmailService
         ?int $jobListingId = null
     ): array {
         $token = $this->ensureValidToken($account);
-        $raw = $this->buildMimeMessage($account->email, $to, $subject, $body, $inReplyTo);
+        $raw = $this->buildMimeMessage($account, $to, $subject, $body, $inReplyTo);
 
         $payload = ['raw' => $raw];
         if ($threadId) {
@@ -281,18 +281,21 @@ class GmailService
         ];
     }
 
-    private function buildMimeMessage(string $from, string $to, string $subject, string $body, ?string $inReplyTo = null): string
+    private function buildMimeMessage(ConnectedEmail $account, string $to, string $subject, string $body, ?string $inReplyTo = null): string
     {
         $clean = fn (string $v): string => str_replace(["\r", "\n"], ' ', trim($v));
         $encodedSubject = '=?UTF-8?B?'.base64_encode($clean($subject)).'?=';
+        $signature = trim((string) ($account->user?->email_signature_html ?? ''));
+        $plainBody = trim($body).($signature !== '' ? "\n\n".$this->htmlToPlainText($signature) : '');
+        $htmlBody = nl2br(e($body), false).($signature !== '' ? "<br><br>{$signature}" : '');
+        $boundary = '=_calebs_corner_'.bin2hex(random_bytes(12));
 
         $headers = [
-            'From: '.$clean($from),
+            'From: '.$clean($account->email),
             'To: '.$clean($to),
             'Subject: '.$encodedSubject,
             'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-            'Content-Transfer-Encoding: base64',
+            'Content-Type: multipart/alternative; boundary="'.$boundary.'"',
         ];
 
         if ($inReplyTo) {
@@ -301,7 +304,16 @@ class GmailService
             $headers[] = 'References: '.$ref;
         }
 
-        $mime = implode("\r\n", $headers)."\r\n\r\n".chunk_split(base64_encode($body), 76, "\r\n");
+        $mime = implode("\r\n", $headers)."\r\n\r\n";
+        $mime .= '--'.$boundary."\r\n";
+        $mime .= "Content-Type: text/plain; charset=UTF-8\r\n";
+        $mime .= "Content-Transfer-Encoding: base64\r\n\r\n";
+        $mime .= chunk_split(base64_encode($plainBody), 76, "\r\n");
+        $mime .= '--'.$boundary."\r\n";
+        $mime .= "Content-Type: text/html; charset=UTF-8\r\n";
+        $mime .= "Content-Transfer-Encoding: base64\r\n\r\n";
+        $mime .= chunk_split(base64_encode($htmlBody), 76, "\r\n");
+        $mime .= '--'.$boundary."--\r\n";
 
         return $this->base64UrlEncode($mime);
     }
