@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AssistantController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\EmailsController;
 use App\Http\Controllers\FilesController;
@@ -28,6 +29,7 @@ Route::post('/logout', function () {
 
 // Authenticated workspace
 Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/home', [AssistantController::class, 'index'])->name('home');
     Route::post('/assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:20,1')->name('assistant.messages');
     Route::get('/chats/{conversation}', [AssistantController::class, 'show'])->name('chats.show');

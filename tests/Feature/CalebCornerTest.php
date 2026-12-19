@@ -49,7 +49,7 @@ class CalebCornerTest extends TestCase
     public function test_login_and_disabled_registration(): void
     {
         $user = User::factory()->create(['password' => bcrypt('password')]);
-        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('home'));
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
         $this->get('/register')->assertNotFound();
         $this->get('/forgot-password')->assertNotFound();
         $this->get('/reset-password/token')->assertNotFound();

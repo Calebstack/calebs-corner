@@ -31,21 +31,6 @@ window.showToast = (message, variant = 'success') => {
 };
 
 window.addEventListener('DOMContentLoaded', () => {
-    // Theme toggle (persisted in localStorage)
-    const themeKey = 'cc-theme';
-    const savedTheme = localStorage.getItem(themeKey);
-    if (savedTheme) {
-        document.documentElement.setAttribute('data-bs-theme', savedTheme);
-    }
-
-    document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const next = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-bs-theme', next);
-            localStorage.setItem(themeKey, next);
-        });
-    });
-
     // Mobile sidebar toggle
     const sidebar = document.getElementById('app-sidebar');
     document.querySelectorAll('[data-sidebar-toggle]').forEach((btn) => {
@@ -126,4 +111,76 @@ window.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+    // Scroll reveal
+    const revealEls = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window && revealEls.length) {
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach((en) => {
+                if (en.isIntersecting) {
+                    en.target.classList.add('is-in');
+                    io.unobserve(en.target);
+                }
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+        revealEls.forEach((el) => io.observe(el));
+    } else {
+        revealEls.forEach((el) => el.classList.add('is-in'));
+    }
+
+    // Public nav: blur/shadow after scrolling
+    const pubNav = document.querySelector('.co-pubnav');
+    if (pubNav) {
+        const onScroll = () => pubNav.classList.toggle('is-scrolled', window.scrollY > 12);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+    }
+
+    // Count-up numbers
+    document.querySelectorAll('[data-count]').forEach((el) => {
+        const target = Number(el.dataset.count) || 0;
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce || target === 0) { el.textContent = target.toLocaleString(); return; }
+        const dur = 900;
+        const t0 = performance.now();
+        const tick = (now) => {
+            const p = Math.min(1, (now - t0) / dur);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(target * eased).toLocaleString();
+            if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    });
+
+    // Assistant prompt chips fill the composer
+    document.querySelectorAll('[data-prompt-chip]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const input = document.querySelector('#assistant-form [name=message]');
+            if (!input) return;
+            input.value = chip.dataset.promptChip;
+            input.focus();
+        });
+    });
+
+    // Looping background video: always muted, always playing, never pausable
+    document.querySelectorAll('video[data-loop-video]').forEach((v) => {
+        v.muted = true;
+        v.loop = true;
+        v.controls = false;
+        const play = () => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+        v.addEventListener('pause', () => { if (!document.hidden) play(); });
+        v.addEventListener('contextmenu', (e) => e.preventDefault());
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) play(); });
+        play();
+    });
+
+    // Login: show/hide password
+    document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.togglePw);
+            if (!input) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+        });
+    });
 });
