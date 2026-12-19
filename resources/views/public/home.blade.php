@@ -14,10 +14,6 @@
             </div>
             <div class="col-lg-5">
                 <div class="photo-frame mx-auto" style="max-width: 380px;">
-                    <div class="photo-placeholder-label">
-                        <i class="bi bi-person-bounding-box fs-1"></i>
-                        <span>public/images/caleb.jpg</span>
-                    </div>
                     <img src="{{ asset('images/caleb.jpg') }}" alt="Caleb">
                 </div>
             </div>

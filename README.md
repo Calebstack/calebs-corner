@@ -86,8 +86,8 @@ Optional controls: `AI_PROVIDER_ORDER=gemini,groq,openrouter,cloudflare`, `AI_CO
 
 - `/` and `/about` are read-only public pages with no database access and no sign-up/forgot-password links.
 - `PUBLIC_NOINDEX=true` adds `<meta name="robots" content="noindex,nofollow">`.
-- Replace placeholder images in `public/images/caleb.jpg`, `public/images/about-1.jpg`, and `public/images/about-2.jpg`.
-- Edit footer links in `config/links.php` (or set `FREELANCE_PORTFOLIO_URL` in `.env`).
+- Home photo is at `public/images/caleb.jpg` and About video is at `public/videos/about.mp4`.
+- Edit footer links directly in `config/links.php`.
 
 ## Running Tests
 
