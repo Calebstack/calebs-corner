@@ -8,10 +8,19 @@
     </div>
 </div>
 
+@php
+    $hasSerper = filled(config('services.serper.key'));
+    $hasTavily = filled(config('services.tavily.key'));
+@endphp
+
 <div class="card p-3 mb-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <h2 class="h6 fw-bold mb-0"><i class="bi bi-search text-primary me-1"></i> Search jobs by keyword</h2>
-        <small class="text-muted-cc">Free public APIs: Remotive · Jobicy · Arbeitnow</small>
+        <small class="text-muted-cc">
+            Remotive · Jobicy · Arbeitnow
+            @if ($hasSerper) · Serper @endif
+            @if ($hasTavily) · Tavily @endif
+        </small>
     </div>
 
     <div class="d-flex flex-wrap gap-1 mb-2">
@@ -32,10 +41,12 @@
         <div class="col-md-2">
             <label class="form-label small mb-1">Source</label>
             <select id="job-source" name="source" class="form-select form-select-sm">
-                <option value="all">All sources</option>
+                <option value="all">All active sources</option>
                 <option value="remotive">Remotive</option>
                 <option value="jobicy">Jobicy</option>
                 <option value="arbeitnow">Arbeitnow</option>
+                <option value="serper" @disabled(! $hasSerper)>Serper (Google Search){{ $hasSerper ? '' : ' — add key' }}</option>
+                <option value="tavily" @disabled(! $hasTavily)>Tavily (Web Search){{ $hasTavily ? '' : ' — add key' }}</option>
             </select>
         </div>
         <div class="col-md-1">
@@ -266,7 +277,7 @@
         refreshBtn.disabled = true;
         searchBtn.textContent = 'Searching…';
         statusEl.classList.remove('d-none');
-        statusEl.textContent = 'Searching Remotive, Jobicy, and Arbeitnow…';
+        statusEl.textContent = 'Searching configured job & web sources…';
 
         try {
             const params = new URLSearchParams({

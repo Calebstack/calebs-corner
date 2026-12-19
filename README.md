@@ -89,6 +89,17 @@ Optional controls: `AI_PROVIDER_ORDER=gemini,groq,openrouter,cloudflare`, `AI_CO
 - Home photo is at `public/images/caleb.jpg` and About video is at `public/videos/about.mp4`.
 - Edit footer links directly in `config/links.php`.
 
+## Job Search & Optional Web Search APIs
+
+`/jobs` searches three free, no-key public job APIs in parallel (**Remotive**, **Jobicy**, and **Arbeitnow**), caches results for 15 minutes, deduplicates by URL, and lets you bulk-save matches or extract details from any pasted job URL.
+
+To also search the open web (Glassdoor, Indeed, Greenhouse, Lever, company career pages, etc.), add either or both optional keys to `.env`:
+```env
+SERPER_API_KEY=   # Google Search results via serper.dev
+TAVILY_API_KEY=   # Web search results via tavily.com
+```
+When unset, both providers are silently skipped in **All active sources**.
+
 ## Running Tests
 
 Tests run against an in-memory SQLite database (`phpunit.xml`) so your MySQL database is never modified:
@@ -96,3 +107,20 @@ Tests run against an in-memory SQLite database (`phpunit.xml`) so your MySQL dat
 ```sh
 php artisan test
 ```
+
+## Pushing Safely to a Private Repository
+
+`.env`, `vendor/`, `node_modules/`, and `public/build/` are already gitignored, so secrets are not committed. Create an empty **private** repository on GitHub, then:
+
+```sh
+git remote add origin <your-private-repo-url>
+git push -u origin main
+```
+
+## V2 Roadmap
+
+- Add Claude (Anthropic) / Cloudflare Workers AI keys and expand AI provider options
+- Add `SERPER_API_KEY` and/or `TAVILY_API_KEY` for live open-web job search
+- Add image/attachment upload toggle in Chats so vision-capable models can inspect screenshots and pictures
+- Add deeper Jobs workflow (AI fit scoring, tailored application emails/cover letters)
+- Package app with Docker (`Dockerfile` + `docker-compose.yml` for PHP, MySQL, queue worker, and scheduler) for portable one-command deployment

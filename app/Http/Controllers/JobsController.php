@@ -32,7 +32,7 @@ class JobsController extends Controller
             'keywords' => ['required', 'string', 'max:120'],
             'location' => ['nullable', 'string', 'max:120'],
             'remote_only' => ['nullable', 'boolean'],
-            'source' => ['nullable', 'in:all,remotive,jobicy,arbeitnow'],
+            'source' => ['nullable', 'in:all,remotive,jobicy,arbeitnow,serper,tavily'],
             'refresh' => ['nullable', 'boolean'],
         ]);
 

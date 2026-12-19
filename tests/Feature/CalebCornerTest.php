@@ -761,4 +761,57 @@ class CalebCornerTest extends TestCase
             ->assertSee('Senior Laravel Engineer')
             ->assertDontSee('Existing Laravel Role');
     }
+
+    public function test_jobs_search_supports_optional_serper_and_tavily_web_search(): void
+    {
+        $user = User::factory()->create();
+
+        // When keys are missing, explicit selection returns a clear message
+        config(['services.serper.key' => '', 'services.tavily.key' => '']);
+        $this->actingAs($user)
+            ->getJson(route('jobs.search', ['keywords' => 'laravel', 'source' => 'serper', 'refresh' => 1]))
+            ->assertOk()
+            ->assertJsonPath('jobs', [])
+            ->assertJsonPath('errors.0', 'SERPER_API_KEY is not configured in .env.');
+
+        config(['services.serper.key' => 'test-serper', 'services.tavily.key' => 'test-tavily']);
+
+        Http::fake([
+            'remotive.com/api/remote-jobs*' => Http::response(['jobs' => []], 200),
+            'jobicy.com/api/v2/remote-jobs*' => Http::response(['jobs' => []], 200),
+            'www.arbeitnow.com/api/job-board-api*' => Http::response(['data' => []], 200),
+            'google.serper.dev/search*' => Http::response([
+                'organic' => [
+                    [
+                        'title' => 'PHP Developer - Acme',
+                        'link' => 'https://boards.greenhouse.io/acme/jobs/123',
+                        'snippet' => 'Build Laravel APIs with Acme.',
+                        'date' => '2026-12-19',
+                    ],
+                ],
+            ], 200),
+            'api.tavily.com/search*' => Http::response([
+                'results' => [
+                    [
+                        'title' => 'Full Stack Engineer',
+                        'url' => 'https://jobs.lever.co/globex/456',
+                        'content' => 'Remote PHP and Vue role.',
+                        'published_date' => '2026-12-18',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->getJson(route('jobs.search', ['keywords' => 'laravel', 'remote_only' => 1, 'refresh' => 1]))
+            ->assertOk()
+            ->assertJsonPath('sources.serper', 1)
+            ->assertJsonPath('sources.tavily', 1)
+            ->assertJsonCount(2, 'jobs');
+
+        $this->assertSame('serper', $response->json('jobs.0.source'));
+        $this->assertSame('boards.greenhouse.io', $response->json('jobs.0.company'));
+        $this->assertSame('tavily', $response->json('jobs.1.source'));
+        $this->assertSame('jobs.lever.co', $response->json('jobs.1.company'));
+    }
 }

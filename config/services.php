@@ -41,4 +41,12 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'serper' => [
+        'key' => env('SERPER_API_KEY'),
+    ],
+
+    'tavily' => [
+        'key' => env('TAVILY_API_KEY'),
+    ],
+
 ];
