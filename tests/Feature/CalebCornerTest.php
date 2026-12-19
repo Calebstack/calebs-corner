@@ -21,6 +21,13 @@ class CalebCornerTest extends TestCase
     {
         $user = User::factory()->create(['password' => bcrypt('password')]);
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('home'));
+        $this->post('/logout');
+        $this->post('/login', ['email' => 'other@example.com', 'password' => 'wrong-password'])
+            ->assertSessionHasErrors('email');
+        $this->assertSame(
+            'You are not my creator. Move away now.',
+            session('errors')->first('email')
+        );
         $this->get('/register')->assertNotFound();
         $this->get('/forgot-password')->assertNotFound();
     }
