@@ -52,6 +52,8 @@ return [
     |
     */
 
+    'public_noindex' => (bool) env('PUBLIC_NOINDEX', true),
+
     'url' => env('APP_URL', 'http://localhost'),
 
     /*

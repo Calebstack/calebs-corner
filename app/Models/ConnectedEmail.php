@@ -8,7 +8,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ConnectedEmail extends Model
 {
-    protected $fillable = ['user_id', 'email', 'name', 'avatar_url', 'access_token', 'refresh_token', 'token_expires_at', 'is_active'];
+    protected $fillable = [
+        'user_id',
+        'email',
+        'name',
+        'avatar_url',
+        'access_token',
+        'refresh_token',
+        'token_expires_at',
+        'is_active',
+        'needs_reconnect',
+    ];
 
     protected function casts(): array
     {
@@ -17,9 +27,17 @@ class ConnectedEmail extends Model
             'refresh_token' => 'encrypted',
             'token_expires_at' => 'datetime',
             'is_active' => 'boolean',
+            'needs_reconnect' => 'boolean',
         ];
     }
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function outreachLogs(): HasMany { return $this->hasMany(OutreachLog::class); }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function outreachLogs(): HasMany
+    {
+        return $this->hasMany(OutreachLog::class);
+    }
 }
