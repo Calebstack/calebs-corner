@@ -1,14 +1,21 @@
 <?php
 
-use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AssistantController;
-use App\Http\Controllers\GmailController;
-use App\Http\Controllers\LeadsController;
-use App\Http\Controllers\JobsController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\EmailsController;
 use App\Http\Controllers\FilesController;
+use App\Http\Controllers\GmailController;
+use App\Http\Controllers\JobsController;
+use App\Http\Controllers\LeadsController;
+use App\Http\Controllers\PendingActionController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
+// Public read-only landing site
+Route::view('/', 'public.home')->name('public.home');
+Route::view('/about', 'public.about')->name('public.about');
+
+// Single-user authentication (no registration, no password reset)
 Route::view('/login', 'auth.login')->middleware('guest')->name('login');
 Route::post('/login', LoginController::class)->middleware(['guest', 'throttle:5,1']);
 Route::post('/logout', function () {
@@ -19,35 +26,48 @@ Route::post('/logout', function () {
     return redirect('/');
 })->middleware('auth')->name('logout');
 
-Route::view('/', 'public.home')->name('public.home');
-Route::view('/about', 'public.about')->name('public.about');
-
+// Authenticated workspace
 Route::middleware('auth')->group(function () {
     Route::get('/home', [AssistantController::class, 'index'])->name('home');
     Route::post('/assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:20,1')->name('assistant.messages');
     Route::get('/chats/{conversation}', [AssistantController::class, 'show'])->name('chats.show');
     Route::patch('/chats/{conversation}', [AssistantController::class, 'update'])->name('chats.update');
     Route::delete('/chats/{conversation}', [AssistantController::class, 'destroy'])->name('chats.destroy');
-    Route::get('/emails', fn () => view('app.emails.index'))->name('emails.index');
+
+    Route::post('/pending-actions/{pendingAction}/approve', [PendingActionController::class, 'approve'])->middleware('throttle:20,1')->name('pending-actions.approve');
+    Route::post('/pending-actions/{pendingAction}/reject', [PendingActionController::class, 'reject'])->middleware('throttle:20,1')->name('pending-actions.reject');
+
+    Route::get('/emails', [EmailsController::class, 'index'])->name('emails.index');
+    Route::post('/emails/draft', [EmailsController::class, 'draft'])->middleware('throttle:20,1')->name('emails.draft');
+    Route::post('/emails/send', [EmailsController::class, 'queueSend'])->middleware('throttle:20,1')->name('emails.send');
+
     Route::get('/leads', [LeadsController::class, 'index'])->name('leads.index');
     Route::post('/leads', [LeadsController::class, 'store'])->name('leads.store');
-    Route::post('/leads/search-osm', [LeadsController::class, 'searchOsm'])->name('leads.search.osm');
+    Route::post('/leads/search-osm', [LeadsController::class, 'searchOsm'])->middleware('throttle:15,1')->name('leads.search.osm');
+    Route::post('/leads/extract-url', [LeadsController::class, 'extractFromUrl'])->middleware('throttle:15,1')->name('leads.extract.url');
     Route::post('/leads/export/pdf', [LeadsController::class, 'exportPdf'])->name('leads.export.pdf');
     Route::get('/leads/{lead}', [LeadsController::class, 'show'])->name('leads.show');
     Route::patch('/leads/{lead}', [LeadsController::class, 'update'])->name('leads.update');
+    Route::post('/leads/{lead}/mark-messaged', [LeadsController::class, 'markMessaged'])->name('leads.mark.messaged');
+    Route::post('/leads/{lead}/followups', [LeadsController::class, 'scheduleFollowup'])->name('leads.followups.store');
     Route::delete('/leads/{lead}', [LeadsController::class, 'destroy'])->name('leads.destroy');
+
     Route::get('/jobs', [JobsController::class, 'index'])->name('jobs.index');
     Route::post('/jobs', [JobsController::class, 'store'])->name('jobs.store');
+    Route::post('/jobs/extract-url', [JobsController::class, 'extractFromUrl'])->middleware('throttle:15,1')->name('jobs.extract.url');
     Route::patch('/jobs/{job}', [JobsController::class, 'update'])->name('jobs.update');
     Route::delete('/jobs/{job}', [JobsController::class, 'destroy'])->name('jobs.destroy');
+
     Route::get('/files', [FilesController::class, 'index'])->name('files.index');
     Route::get('/files/{file}/download', [FilesController::class, 'download'])->name('files.download');
     Route::delete('/files/{file}', [FilesController::class, 'destroy'])->name('files.destroy');
+
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::patch('/settings/password', [SettingsController::class, 'password'])->name('settings.password');
+
     Route::get('/gmail/connect', [GmailController::class, 'redirect'])->name('gmail.connect');
     Route::post('/gmail/accounts/{connectedEmail}/activate', [GmailController::class, 'activate'])->name('gmail.activate');
+    Route::delete('/gmail/accounts/{connectedEmail}', [GmailController::class, 'destroy'])->name('gmail.disconnect');
 });
 
 Route::get('/auth/google/callback', [GmailController::class, 'callback'])->middleware('auth')->name('gmail.callback');
-

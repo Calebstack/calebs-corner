@@ -2,39 +2,70 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Attributes\Description;
-use Illuminate\Console\Attributes\Signature;
-use Illuminate\Console\Command;
 use App\Models\PendingAction;
 use App\Models\Reminder;
 use App\Services\AiRouter;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
 
 #[Signature('app:process-followups')]
-#[Description('Command description')]
+#[Description('Draft follow-up emails for due reminders and queue them for approval')]
 class ProcessFollowups extends Command
 {
-    public function handle(AiRouter $router)
+    public function handle(AiRouter $router): int
     {
         $count = 0;
-        Reminder::where('status', 'waiting')->where('due_at', '<=', now())->with('lead')->chunkById(50, function ($reminders) use (&$count, $router) {
-            foreach ($reminders as $reminder) {
-                $history = $reminder->lead->outreachLogs()->latest()->limit(10)->get()->map(fn ($log) => $log->body)->implode("\n");
-                $result = $router->chat([
-                    ['role' => 'system', 'content' => 'Draft a concise, personalized follow-up email.'],
-                    ['role' => 'user', 'content' => "Lead: {$reminder->lead->business_name}\nEarlier outreach:\n{$history}"],
-                ]);
-                if ($result['text']) {
-                    $reminder->update(['status' => 'drafted', 'draft_body' => $result['text']]);
+
+        Reminder::where('status', 'waiting')
+            ->where('due_at', '<=', now())
+            ->with('lead')
+            ->chunkById(50, function ($reminders) use (&$count, $router): void {
+                foreach ($reminders as $reminder) {
+                    if (! $reminder->lead) {
+                        continue;
+                    }
+
+                    $history = $reminder->lead->outreachLogs()
+                        ->latest('sent_at')
+                        ->limit(10)
+                        ->get()
+                        ->reverse()
+                        ->map(fn ($log) => '['.($log->direction ?? 'outbound').'] '.($log->subject ? "{$log->subject}: " : '').$log->body)
+                        ->implode("\n");
+
+                    $result = $router->chat([
+                        ['role' => 'system', 'content' => 'Draft a concise, friendly, personalized follow-up email body in plain text. Do not include commentary.'],
+                        ['role' => 'user', 'content' => "Business: {$reminder->lead->business_name}\nNiche: {$reminder->lead->niche}\nCity: {$reminder->lead->city}\nEarlier outreach:\n".($history ?: '(none yet)')],
+                    ]);
+
+                    if ($result['text'] === '') {
+                        continue;
+                    }
+
+                    $reminder->update([
+                        'status' => 'drafted',
+                        'draft_body' => $result['text'],
+                    ]);
+
                     PendingAction::create([
                         'type' => 'send_followup',
-                        'payload' => ['reminder_id' => $reminder->id, 'lead_id' => $reminder->lead_id, 'body' => $result['text']],
+                        'payload' => [
+                            'reminder_id' => $reminder->id,
+                            'lead_id' => $reminder->lead_id,
+                            'to' => $reminder->lead->email,
+                            'subject' => 'Following up - '.$reminder->lead->business_name,
+                            'body' => $result['text'],
+                        ],
                         'status' => 'pending',
                     ]);
+
                     $count++;
                 }
-            }
-        });
+            });
+
         $this->info("Processed {$count} follow-up reminder(s).");
+
         return self::SUCCESS;
     }
 }
