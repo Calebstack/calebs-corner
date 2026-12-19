@@ -123,9 +123,10 @@ class EmailsController extends Controller
         $data = $request->validate([
             'to' => ['required', 'email'],
             'subject' => ['required', 'string', 'max:255'],
-            'body' => ['required', 'string', 'max:10000'],
+            'body' => ['required', 'string', 'max:30000'],
             'thread_id' => ['nullable', 'string', 'max:255'],
             'in_reply_to' => ['nullable', 'string', 'max:255'],
+            'include_signature' => ['nullable', 'boolean'],
         ]);
 
         $account = $gmail->getActiveAccount($request->user());
@@ -140,7 +141,8 @@ class EmailsController extends Controller
                 $data['subject'],
                 $data['body'],
                 $data['thread_id'] ?? null,
-                $data['in_reply_to'] ?? null
+                $data['in_reply_to'] ?? null,
+                $request->boolean('include_signature', true)
             );
 
             return back()->with('success', "Draft saved in {$account->email}.");
@@ -154,12 +156,15 @@ class EmailsController extends Controller
         $data = $request->validate([
             'to' => ['required', 'email'],
             'subject' => ['required', 'string', 'max:255'],
-            'body' => ['required', 'string', 'max:10000'],
+            'body' => ['required', 'string', 'max:30000'],
             'thread_id' => ['nullable', 'string', 'max:255'],
             'in_reply_to' => ['nullable', 'string', 'max:255'],
             'lead_id' => ['nullable', 'integer', 'exists:leads,id'],
             'job_listing_id' => ['nullable', 'integer', 'exists:job_listings,id'],
+            'include_signature' => ['nullable', 'boolean'],
         ]);
+
+        $data['include_signature'] = $request->boolean('include_signature', true);
 
         PendingAction::create([
             'type' => 'send_email',

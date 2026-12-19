@@ -96,24 +96,46 @@
 </div>
 
 <div class="card p-4 mt-3">
-    <h2 class="h5 fw-bold mb-3">Email signature</h2>
-    <p class="small text-muted-cc">Paste trusted HTML for the signature appended to Gmail drafts and sent messages. Logo images should use public HTTPS URLs.</p>
+    <h2 class="h5 fw-bold mb-2">Email signature</h2>
+    <p class="small text-muted-cc mb-3">
+        Paste trusted HTML for the signature automatically appended to Gmail drafts and sent messages (you can toggle it off per email). Logo images should use public HTTPS URLs.
+    </p>
     <form method="POST" action="{{ route('settings.signature') }}">
         @csrf
         @method('PATCH')
-        <textarea id="signature-html" class="form-control font-monospace" name="email_signature_html" rows="8" maxlength="30000">{{ auth()->user()->email_signature_html }}</textarea>
+        <textarea id="signature-html" class="form-control font-monospace small" name="email_signature_html" rows="8" maxlength="30000" placeholder="Paste your HTML email signature here...">{{ auth()->user()->email_signature_html }}</textarea>
         <div class="mt-3">
-            <div class="small fw-semibold mb-2">Preview</div>
-            <iframe id="signature-preview" class="border rounded bg-white w-100" style="height:220px" sandbox></iframe>
+            <div class="small fw-semibold mb-2">Live preview</div>
+            <iframe
+                id="signature-preview"
+                title="Email signature preview"
+                class="border rounded bg-white w-100"
+                style="height: 220px;"
+                sandbox="allow-popups allow-popups-to-escape-sandbox"
+                referrerpolicy="no-referrer"
+            ></iframe>
         </div>
         <button class="btn btn-primary mt-3" type="submit">Save signature</button>
     </form>
 </div>
-<script>
-const signatureInput = document.getElementById('signature-html');
-const signaturePreview = document.getElementById('signature-preview');
-const updateSignaturePreview = () => signaturePreview.srcdoc = signatureInput.value;
-signatureInput.addEventListener('input', updateSignaturePreview);
-updateSignaturePreview();
-</script>
 @endsection
+
+@push('scripts')
+<script>
+(() => {
+    const signatureInput = document.getElementById('signature-html');
+    const signaturePreview = document.getElementById('signature-preview');
+    if (!signatureInput || !signaturePreview) return;
+
+    const updateSignaturePreview = () => {
+        const html = signatureInput.value.trim();
+        signaturePreview.srcdoc = html
+            ? `<!doctype html><html><head><base target="_blank"><style>body{margin:16px;background:#fff;}</style></head><body>${html}</body></html>`
+            : '<!doctype html><html><body style="margin:16px;font-family:Arial,sans-serif;color:#666;font-size:13px;">No signature saved yet.</body></html>';
+    };
+
+    signatureInput.addEventListener('input', updateSignaturePreview);
+    updateSignaturePreview();
+})();
+</script>
+@endpush

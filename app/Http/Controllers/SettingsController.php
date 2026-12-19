@@ -31,8 +31,10 @@ class SettingsController extends Controller
             'email_signature_html' => ['nullable', 'string', 'max:30000'],
         ]);
 
+        $signature = trim((string) ($data['email_signature_html'] ?? ''));
+
         $request->user()->update([
-            'email_signature_html' => $data['email_signature_html'] ?: null,
+            'email_signature_html' => $signature !== '' ? $signature : null,
         ]);
 
         return back()->with('success', 'Email signature saved.');

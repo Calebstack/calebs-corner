@@ -156,6 +156,9 @@ PROMPT;
 
                 $subject = (string) ($payload['subject'] ?? 'Following up');
                 $body = (string) ($payload['body'] ?? '');
+                $includeSignature = array_key_exists('include_signature', $payload)
+                    ? (bool) $payload['include_signature']
+                    : true;
 
                 $this->gmail->sendMessage(
                     $account,
@@ -165,7 +168,8 @@ PROMPT;
                     $payload['thread_id'] ?? null,
                     $payload['in_reply_to'] ?? null,
                     isset($payload['lead_id']) ? (int) $payload['lead_id'] : null,
-                    isset($payload['job_listing_id']) ? (int) $payload['job_listing_id'] : null
+                    isset($payload['job_listing_id']) ? (int) $payload['job_listing_id'] : null,
+                    $includeSignature
                 );
 
                 if (! empty($payload['reminder_id'])) {
@@ -187,13 +191,18 @@ PROMPT;
                     throw new \RuntimeException('No active Gmail account connected.');
                 }
 
+                $includeSignature = array_key_exists('include_signature', $payload)
+                    ? (bool) $payload['include_signature']
+                    : true;
+
                 $this->gmail->createDraft(
                     $account,
                     (string) ($payload['to'] ?? ''),
                     (string) ($payload['subject'] ?? '(no subject)'),
                     (string) ($payload['body'] ?? ''),
                     $payload['thread_id'] ?? null,
-                    $payload['in_reply_to'] ?? null
+                    $payload['in_reply_to'] ?? null,
+                    $includeSignature
                 );
 
                 $pendingAction->update(['status' => 'executed']);

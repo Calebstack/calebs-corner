@@ -65,7 +65,14 @@ class LeadsController extends Controller
             'reminders' => fn ($q) => $q->latest('due_at'),
         ]);
 
-        return view('app.leads.show', compact('lead'));
+        $pendingOutreach = PendingAction::whereIn('type', ['send_email', 'send_followup'])
+            ->where('status', 'pending')
+            ->latest()
+            ->get()
+            ->filter(fn (PendingAction $action) => (int) ($action->payload['lead_id'] ?? 0) === $lead->id)
+            ->values();
+
+        return view('app.leads.show', compact('lead', 'pendingOutreach'));
     }
 
     public function update(Request $request, Lead $lead)
@@ -122,19 +129,26 @@ class LeadsController extends Controller
         $history = $lead->outreachLogs()->latest('sent_at')->limit(5)->get()->map(fn ($log) => "Subject: {$log->subject}\n{$log->body}")->implode("\n\n");
 
         $prompt = [
-            ['role' => 'system', 'content' => 'Write a highly specific, believable cold outreach email for the supplied business. Do not invent facts, ratings, reviews, or customer counts. Keep the pitch natural and concise. Respond ONLY as JSON with subject and body keys.'],
-            ['role' => 'user', 'content' => "Business: {$lead->business_name}\nNiche: {$lead->niche}\nCity: {$lead->city}\nAddress: {$lead->address}\nWebsite: {$lead->website}\nNotes: {$lead->notes}\nUser observation/angle: {$angle}\nPrior outreach:\n{$history}"],
+            [
+                'role' => 'system',
+                'content' => 'Write a highly specific, believable cold outreach email from Caleb (Kabnetic, web designer and full-stack developer) for the supplied business. Do NOT invent facts, ratings, reviews, awards, or customer counts not present in the supplied details. Do NOT include a sign-off signature block, contact details, portfolio URL, Calendly link, or placeholders like [Your Name] — the branded email signature is appended automatically. Keep it natural, tailored to the business and niche, and concise (under 130 words). Respond ONLY as JSON with subject and body keys.',
+            ],
+            [
+                'role' => 'user',
+                'content' => "Business: {$lead->business_name}\nNiche: {$lead->niche}\nCity: {$lead->city}\nAddress: {$lead->address}\nWebsite: {$lead->website}\nNotes: {$lead->notes}\nUser observation/angle: {$angle}\nPrior outreach:\n{$history}",
+            ],
         ];
 
         $result = $router->extractJson($prompt);
         if (! is_array($result['result']) || empty($result['result']['subject']) || empty($result['result']['body'])) {
-            return response()->json(['ok' => false, 'error' => $result['error'] ?? 'The AI could not generate a usable email.'], 422);
+            return response()->json(['ok' => false, 'error' => $result['error'] ?? 'The AI could not generate a usable email.'], 502);
         }
 
         return response()->json([
             'ok' => true,
-            'subject' => $result['result']['subject'],
-            'body' => $result['result']['body'],
+            'provider' => $result['provider'],
+            'subject' => trim((string) $result['result']['subject']),
+            'body' => trim((string) $result['result']['body']),
         ]);
     }
 
@@ -144,6 +158,7 @@ class LeadsController extends Controller
             'to' => ['required', 'email', 'max:255'],
             'subject' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:30000'],
+            'include_signature' => ['nullable', 'boolean'],
         ]);
 
         PendingAction::create([
@@ -154,10 +169,11 @@ class LeadsController extends Controller
                 'subject' => $data['subject'],
                 'body' => $data['body'],
                 'lead_id' => $lead->id,
+                'include_signature' => $request->boolean('include_signature', true),
             ],
         ]);
 
-        return back()->with('success', 'Outreach queued for approval. Nothing has been sent.');
+        return back()->with('success', 'Outreach queued for approval. Review and approve below before sending.');
     }
 
     public function destroy(Lead $lead)

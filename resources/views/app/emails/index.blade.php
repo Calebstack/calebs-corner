@@ -36,10 +36,16 @@
         <h2 class="h6 fw-bold mb-2">Pending email approvals</h2>
         @foreach ($pendingEmailActions as $action)
             <div class="pending-action-card p-3 mb-2">
+                @php
+                    $sigIncluded = array_key_exists('include_signature', $action->payload ?? []) ? (bool) $action->payload['include_signature'] : true;
+                @endphp
                 <div class="small mb-2">
                     <strong>{{ str_replace('_', ' ', ucfirst($action->type)) }}</strong>
                     @if (!empty($action->payload['to'])) — To: {{ $action->payload['to'] }} @endif
                     @if (!empty($action->payload['subject'])) ({{ $action->payload['subject'] }}) @endif
+                    <span class="badge {{ $sigIncluded ? 'text-bg-primary-subtle text-primary-emphasis' : 'text-bg-secondary' }} ms-1">
+                        {{ $sigIncluded ? 'Signature attached' : 'No signature' }}
+                    </span>
                 </div>
                 @if (!empty($action->payload['body']))
                     <div class="small p-2 surface border rounded mb-2" style="white-space: pre-wrap;">{{ $action->payload['body'] }}</div>
@@ -166,8 +172,13 @@
                     <div class="mb-2">
                         <input class="form-control" name="subject" placeholder="Subject" value="{{ $selected ? 'Re: '.preg_replace('/^Re:\s*/i', '', $selected['subject']) : '' }}" required>
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-2">
                         <textarea class="form-control" name="body" rows="5" placeholder="Write your message..." required></textarea>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input type="hidden" name="include_signature" value="0">
+                        <input class="form-check-input" type="checkbox" name="include_signature" value="1" id="email-include-signature" checked>
+                        <label class="form-check-label small" for="email-include-signature">Include saved HTML signature</label>
                     </div>
                     <div class="d-flex gap-2">
                         <button class="btn btn-primary" type="submit"><i class="bi bi-shield-check me-1"></i> Queue to Send</button>

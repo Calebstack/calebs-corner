@@ -106,19 +106,69 @@
     </div>
 
     <div class="col-lg-5">
+        @if ($pendingOutreach->isNotEmpty())
+            <div class="card p-3 mb-3">
+                <h2 class="h6 fw-bold mb-2">Pending approval for this lead</h2>
+                @foreach ($pendingOutreach as $action)
+                    @php
+                        $sigIncluded = array_key_exists('include_signature', $action->payload ?? []) ? (bool) $action->payload['include_signature'] : true;
+                    @endphp
+                    <div class="pending-action-card p-3 mb-2">
+                        <div class="small mb-1">
+                            <strong>{{ $action->payload['subject'] ?? '(no subject)' }}</strong>
+                            <span class="badge {{ $sigIncluded ? 'text-bg-primary-subtle text-primary-emphasis' : 'text-bg-secondary' }} ms-1">
+                                {{ $sigIncluded ? 'Signature attached' : 'No signature' }}
+                            </span>
+                        </div>
+                        <div class="small text-muted-cc mb-2">To: {{ $action->payload['to'] ?? $lead->email }}</div>
+                        @if (!empty($action->payload['body']))
+                            <div class="small p-2 surface border rounded mb-2" style="white-space: pre-wrap; max-height: 160px; overflow-y: auto;">{{ $action->payload['body'] }}</div>
+                        @endif
+                        <div class="d-flex gap-2">
+                            <form method="POST" action="{{ route('pending-actions.approve', $action) }}">
+                                @csrf
+                                <button class="btn btn-sm btn-success" type="submit">Approve &amp; Send</button>
+                            </form>
+                            <form method="POST" action="{{ route('pending-actions.reject', $action) }}">
+                                @csrf
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Reject</button>
+                            </form>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         <div class="card p-4 mb-3">
-            <h2 class="h6 fw-bold mb-3">Generate outreach email</h2>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">Generate outreach email</h2>
+                <span id="outreach-provider" class="small text-muted-cc"></span>
+            </div>
             <div class="mb-2">
                 <label class="form-label small">Angle or observation (optional)</label>
                 <textarea id="outreach-angle" class="form-control form-control-sm" rows="2" placeholder="Example: They sell exquisite drinks and could use stronger social presence."></textarea>
             </div>
-            <button id="generate-outreach" class="btn btn-outline-primary btn-sm w-100 mb-3" type="button">Generate tailored email</button>
-            <form method="POST" action="{{ route('leads.outreach.queue', $lead }}">
+            <button id="generate-outreach" class="btn btn-outline-primary btn-sm w-100 mb-3" type="button">
+                <i class="bi bi-stars me-1"></i> Generate tailored email
+            </button>
+            <form method="POST" action="{{ route('leads.outreach.queue', $lead) }}">
                 @csrf
                 <input class="form-control form-control-sm mb-2" name="to" type="email" value="{{ $lead->email }}" placeholder="Recipient email" required>
                 <input id="outreach-subject" class="form-control form-control-sm mb-2" name="subject" placeholder="Subject" required>
                 <textarea id="outreach-body" class="form-control form-control-sm mb-2" name="body" rows="10" placeholder="Generated email will appear here." required></textarea>
-                <button class="btn btn-primary btn-sm w-100" type="submit">Queue to send — requires approval</button>
+                <div class="form-check mb-2">
+                    <input type="hidden" name="include_signature" value="0">
+                    <input class="form-check-input" type="checkbox" name="include_signature" value="1" id="lead-include-signature" checked>
+                    <label class="form-check-label small" for="lead-include-signature">Include saved HTML signature</label>
+                </div>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary btn-sm" type="submit">
+                        <i class="bi bi-shield-check me-1"></i> Queue to send — requires approval
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" type="submit" formaction="{{ route('emails.draft') }}">
+                        <i class="bi bi-file-earmark-text me-1"></i> Save Gmail Draft
+                    </button>
+                </div>
             </form>
             <div id="outreach-error" class="small text-danger mt-2"></div>
         </div>
@@ -143,11 +193,17 @@
         </div>
     </div>
 </div>
+@endsection
+
+@push('scripts')
 <script>
-document.getElementById('generate-outreach').addEventListener('click', async (event) => {
+document.getElementById('generate-outreach')?.addEventListener('click', async (event) => {
     const button = event.currentTarget;
+    const originalHtml = button.innerHTML;
     const error = document.getElementById('outreach-error');
+    const provider = document.getElementById('outreach-provider');
     button.disabled = true;
+    button.textContent = 'Generating…';
     error.textContent = '';
     try {
         const response = await fetch('{{ route('leads.outreach.generate', $lead) }}', {
@@ -157,17 +213,20 @@ document.getElementById('generate-outreach').addEventListener('click', async (ev
                 'Accept': 'application/json',
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({angle: document.getElementById('outreach-angle').value}),
+            body: JSON.stringify({ angle: document.getElementById('outreach-angle').value }),
         });
         const data = await response.json();
         if (!response.ok || !data.ok) throw new Error(data.error || 'Could not generate outreach.');
         document.getElementById('outreach-subject').value = data.subject;
         document.getElementById('outreach-body').value = data.body;
+        if (provider) provider.textContent = data.provider ? `via ${data.provider}` : '';
+        window.showToast?.('Tailored email generated. Review before sending.', 'success');
     } catch (e) {
         error.textContent = e.message;
     } finally {
         button.disabled = false;
+        button.innerHTML = originalHtml;
     }
 });
 </script>
-@endsection
+@endpush

@@ -476,4 +476,190 @@ class CalebCornerTest extends TestCase
         $this->assertDatabaseMissing('leads', ['osm_id' => 'node/4']);
         $this->assertDatabaseMissing('leads', ['osm_id' => 'node/5']);
     }
+
+    public function test_settings_saves_signature_and_renders_sandboxed_preview(): void
+    {
+        $user = User::factory()->create();
+        $signature = '<table cellpadding="0"><tr><td><a href="https://calendly.com/kabnetic/30min">📅 Book a Call</a></td></tr></table>';
+
+        $this->actingAs($user)
+            ->patch(route('settings.signature'), ['email_signature_html' => "  {$signature}  "])
+            ->assertRedirect();
+
+        $this->assertSame($signature, $user->fresh()->email_signature_html);
+
+        $this->actingAs($user)
+            ->get(route('settings.index'))
+            ->assertOk()
+            ->assertSee('id="signature-preview"', false)
+            ->assertSee('sandbox="allow-popups allow-popups-to-escape-sandbox"', false)
+            ->assertSee('https://calendly.com/kabnetic/30min', false);
+
+        // Whitespace-only clears signature to null
+        $this->actingAs($user)
+            ->patch(route('settings.signature'), ['email_signature_html' => "   \n  "])
+            ->assertRedirect();
+
+        $this->assertNull($user->fresh()->email_signature_html);
+    }
+
+    public function test_gmail_service_sends_multipart_signature_and_respects_toggle(): void
+    {
+        $signature = '<table cellpadding="0"><tr><td><img src="https://kabneticportfolio.vercel.app/assets/images/logo.png" alt="Kabnetic" /><a href="https://calendly.com/kabnetic/30min">📅 Book a Call</a></td></tr></table>';
+        $user = User::factory()->create(['email_signature_html' => $signature]);
+        $account = ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'valid-token',
+            'token_expires_at' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        Http::fake([
+            'gmail.googleapis.com/gmail/v1/users/me/messages/send' => Http::sequence()
+                ->push(['id' => 'sig-on', 'threadId' => 't-1'], 200)
+                ->push(['id' => 'sig-off', 'threadId' => 't-2'], 200),
+            'gmail.googleapis.com/gmail/v1/users/me/drafts' => Http::response(['id' => 'draft-1', 'message' => ['threadId' => 't-3']], 200),
+        ]);
+
+        $decodeMimeParts = function (string $rawBase64Url): array {
+            $padded = strtr($rawBase64Url, '-_', '+/');
+            $remainder = strlen($padded) % 4;
+            if ($remainder > 0) {
+                $padded .= str_repeat('=', 4 - $remainder);
+            }
+            $mime = (string) base64_decode($padded, true);
+            $parts = ['raw' => $mime, 'plain' => '', 'html' => ''];
+            if (preg_match('/Content-Type: text\/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n(.*?)\r\n--/s', $mime, $m)) {
+                $parts['plain'] = (string) base64_decode(preg_replace('/\s+/', '', $m[1]), true);
+            }
+            if (preg_match('/Content-Type: text\/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n(.*?)\r\n--/s', $mime, $m)) {
+                $parts['html'] = (string) base64_decode(preg_replace('/\s+/', '', $m[1]), true);
+            }
+
+            return $parts;
+        };
+
+        $service = app(GmailService::class);
+        $service->sendMessage($account, 'client@example.com', 'Hello', "Line one\nLine two", null, null, null, null, true);
+        $service->sendMessage($account, 'client@example.com', 'No Sig', 'Plain body', null, null, null, null, false);
+        $service->createDraft($account, 'client@example.com', 'Draft', 'Draft body', null, null, true);
+
+        $sendRequests = Http::recorded(fn ($req) => str_contains($req->url(), 'messages/send'))->values();
+        $withSig = $decodeMimeParts((string) $sendRequests[0][0]['raw']);
+        $withoutSig = $decodeMimeParts((string) $sendRequests[1][0]['raw']);
+
+        $this->assertStringContainsString('Content-Type: multipart/alternative;', $withSig['raw']);
+        $this->assertStringContainsString('Line one', $withSig['plain']);
+        $this->assertStringContainsString('📅 Book a Call: https://calendly.com/kabnetic/30min', $withSig['plain']);
+        $this->assertStringContainsString('Line one<br>', $withSig['html']);
+        $this->assertStringContainsString($signature, $withSig['html']);
+
+        $this->assertStringContainsString('Plain body', $withoutSig['plain']);
+        $this->assertStringNotContainsString('calendly.com/kabnetic/30min', $withoutSig['plain']);
+        $this->assertStringNotContainsString('kabneticportfolio.vercel.app', $withoutSig['html']);
+
+        $draftRequests = Http::recorded(fn ($req) => str_contains($req->url(), '/drafts'))->values();
+        $draftParts = $decodeMimeParts((string) $draftRequests[0][0]['message']['raw']);
+        $this->assertStringContainsString($signature, $draftParts['html']);
+    }
+
+    public function test_lead_show_renders_generates_and_queues_outreach_with_signature_flag(): void
+    {
+        $signature = '<p>Kabnetic Sig</p>';
+        $user = User::factory()->create(['email_signature_html' => $signature]);
+        ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'valid-token',
+            'token_expires_at' => now()->addHour(),
+            'is_active' => true,
+        ]);
+        $lead = Lead::create([
+            'business_name' => 'Roast Coffee Co',
+            'niche' => 'cafe',
+            'city' => 'Toronto',
+            'email' => 'hello@roastcoffee.test',
+            'source' => 'osm',
+        ]);
+
+        config([
+            'ai.order' => ['groq'],
+            'ai.providers.groq.enabled' => true,
+            'ai.providers.groq.api_key' => 'test-groq-key',
+        ]);
+
+        Http::fake([
+            '*groq*' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'subject' => 'Quick idea for Roast Coffee Co',
+                            'body' => 'Hi team, I noticed Roast Coffee Co in Toronto does not have a website listed yet.',
+                        ]),
+                    ],
+                ]],
+            ]),
+            'gmail.googleapis.com/gmail/v1/users/me/messages/send' => Http::response(['id' => 'lead-msg-1', 'threadId' => 't-lead'], 200),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('leads.show', $lead))
+            ->assertOk()
+            ->assertSee('Generate outreach email')
+            ->assertSee('Save Gmail Draft')
+            ->assertSee('Include saved HTML signature');
+
+        $this->actingAs($user)
+            ->postJson(route('leads.outreach.generate', $lead), ['angle' => 'Highlight online menu ordering'])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('provider', 'groq')
+            ->assertJsonPath('subject', 'Quick idea for Roast Coffee Co');
+
+        // Confirm prompt includes anti-hallucination and no-signature guardrails
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'groq')
+            && str_contains($req->body(), 'Do NOT invent facts')
+            && str_contains($req->body(), 'Do NOT include a sign-off signature block'));
+
+        $this->actingAs($user)
+            ->post(route('leads.outreach.queue', $lead), [
+                'to' => 'hello@roastcoffee.test',
+                'subject' => 'Quick idea for Roast Coffee Co',
+                'body' => 'Hi team!',
+                'include_signature' => '0',
+            ])
+            ->assertRedirect();
+
+        $action = PendingAction::latest()->firstOrFail();
+        $this->assertFalse($action->payload['include_signature']);
+        $this->assertSame($lead->id, $action->payload['lead_id']);
+
+        $this->actingAs($user)
+            ->get(route('leads.show', $lead))
+            ->assertOk()
+            ->assertSee('Pending approval for this lead')
+            ->assertSee('No signature');
+
+        $this->actingAs($user)
+            ->postJson(route('pending-actions.approve', $action))
+            ->assertOk()
+            ->assertJsonPath('status', 'executed');
+
+        Http::assertSent(function ($req) {
+            if (! str_contains($req->url(), 'messages/send')) {
+                return false;
+            }
+            $padded = strtr((string) $req['raw'], '-_', '+/');
+            $rem = strlen($padded) % 4;
+            if ($rem > 0) {
+                $padded .= str_repeat('=', 4 - $rem);
+            }
+            $mime = (string) base64_decode($padded, true);
+            preg_match('/Content-Type: text\/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n(.*?)\r\n--/s', $mime, $m);
+            $html = (string) base64_decode(preg_replace('/\s+/', '', $m[1] ?? ''), true);
+
+            return ! str_contains($html, 'Kabnetic Sig');
+        });
+    }
 }

@@ -177,10 +177,11 @@ class GmailService
         string $subject,
         string $body,
         ?string $threadId = null,
-        ?string $inReplyTo = null
+        ?string $inReplyTo = null,
+        bool $includeSignature = true
     ): array {
         $token = $this->ensureValidToken($account);
-        $raw = $this->buildMimeMessage($account, $to, $subject, $body, $inReplyTo);
+        $raw = $this->buildMimeMessage($account, $to, $subject, $body, $inReplyTo, $includeSignature);
 
         $message = ['raw' => $raw];
         if ($threadId) {
@@ -210,10 +211,11 @@ class GmailService
         ?string $threadId = null,
         ?string $inReplyTo = null,
         ?int $leadId = null,
-        ?int $jobListingId = null
+        ?int $jobListingId = null,
+        bool $includeSignature = true
     ): array {
         $token = $this->ensureValidToken($account);
-        $raw = $this->buildMimeMessage($account, $to, $subject, $body, $inReplyTo);
+        $raw = $this->buildMimeMessage($account, $to, $subject, $body, $inReplyTo, $includeSignature);
 
         $payload = ['raw' => $raw];
         if ($threadId) {
@@ -281,13 +283,23 @@ class GmailService
         ];
     }
 
-    private function buildMimeMessage(ConnectedEmail $account, string $to, string $subject, string $body, ?string $inReplyTo = null): string
-    {
+    private function buildMimeMessage(
+        ConnectedEmail $account,
+        string $to,
+        string $subject,
+        string $body,
+        ?string $inReplyTo = null,
+        bool $includeSignature = true
+    ): string {
         $clean = fn (string $v): string => str_replace(["\r", "\n"], ' ', trim($v));
         $encodedSubject = '=?UTF-8?B?'.base64_encode($clean($subject)).'?=';
-        $signature = trim((string) ($account->user?->email_signature_html ?? ''));
-        $plainBody = trim($body).($signature !== '' ? "\n\n".$this->htmlToPlainText($signature) : '');
-        $htmlBody = nl2br(e($body), false).($signature !== '' ? "<br><br>{$signature}" : '');
+        $signature = $includeSignature ? trim((string) ($account->user?->email_signature_html ?? '')) : '';
+        $normalizedBody = str_replace(["\r\n", "\r"], "\n", $body);
+        $plainBody = trim($normalizedBody).($signature !== '' ? "\n\n".$this->signatureToPlainText($signature) : '');
+        $htmlBody = '<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.5;">'
+            .nl2br(e($normalizedBody), false)
+            .($signature !== '' ? '<br><br>'.$signature : '')
+            .'</div>';
         $boundary = '=_calebs_corner_'.bin2hex(random_bytes(12));
 
         $headers = [
@@ -316,6 +328,35 @@ class GmailService
         $mime .= '--'.$boundary."--\r\n";
 
         return $this->base64UrlEncode($mime);
+    }
+
+    private function signatureToPlainText(string $html): string
+    {
+        $withLinks = preg_replace_callback(
+            '/<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)<\/a>/is',
+            function (array $matches): string {
+                $href = trim(html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $label = trim(html_entity_decode(strip_tags($matches[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                if ($href === '') {
+                    return $label;
+                }
+                if (str_starts_with(strtolower($href), 'mailto:')) {
+                    $mail = substr($href, 7);
+
+                    return $label !== '' && strcasecmp($label, $mail) !== 0 ? "{$label} ({$mail})" : $mail;
+                }
+                $normalizedHref = rtrim(preg_replace('#^https?://#i', '', $href) ?? $href, '/');
+                $normalizedLabel = rtrim(preg_replace('#^https?://#i', '', $label) ?? $label, '/');
+                if ($label === '' || strcasecmp($normalizedLabel, $normalizedHref) === 0) {
+                    return $href;
+                }
+
+                return "{$label}: {$href}";
+            },
+            $html
+        ) ?? $html;
+
+        return $this->htmlToPlainText($withLinks);
     }
 
     /**
