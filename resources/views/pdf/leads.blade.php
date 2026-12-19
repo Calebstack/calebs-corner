@@ -19,7 +19,6 @@
             <tr>
                 <th>Business</th>
                 <th>Niche / City</th>
-                <th>Phone</th>
                 <th>Email</th>
                 <th>Links</th>
                 <th>Status</th>
@@ -30,12 +29,10 @@
                 <tr>
                     <td>{{ $lead->business_name }}</td>
                     <td>{{ $lead->niche }} @if($lead->city)({{ $lead->city }})@endif</td>
-                    <td>{{ $lead->phone }}</td>
                     <td>{{ $lead->email }}</td>
                     <td>
-                        @if($lead->website)Web: {{ $lead->website }}<br>@endif
-                        @if($lead->yelp_url)Yelp: {{ $lead->yelp_url }}<br>@endif
-                        @if($lead->facebook_url)FB: {{ $lead->facebook_url }}@endif
+                        @if($lead->sourceUrl())Source: {{ $lead->sourceUrl() }}<br>@endif
+                        @if($lead->facebook_url && $lead->facebook_url !== $lead->sourceUrl())FB: {{ $lead->facebook_url }}@endif
                     </td>
                     <td>{{ ucfirst($lead->status) }}</td>
                 </tr>

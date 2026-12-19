@@ -242,26 +242,34 @@ class CalebCornerTest extends TestCase
             'nominatim.openstreetmap.org/*' => Http::response([['lat' => '6.5244', 'lon' => '3.3792']]),
             '*overpass*' => Http::response([
                 'elements' => [
-                    ['type' => 'node', 'id' => 111, 'tags' => ['name' => 'No Site Bakery', 'phone' => '08012345678']],
-                    ['type' => 'node', 'id' => 222, 'tags' => ['name' => 'Has Site Bakery', 'website' => 'https://example.com']],
+                    ['type' => 'node', 'id' => 111, 'tags' => ['name' => 'No Site Bakery', 'email' => 'hello@nosite.test', 'phone' => '08012345678']],
+                    ['type' => 'node', 'id' => 222, 'tags' => ['name' => 'Has Site Bakery', 'website' => 'https://example.com', 'email' => 'hi@hassite.test']],
+                    ['type' => 'node', 'id' => 333, 'tags' => ['name' => 'No Email Bakery', 'phone' => '08099999999']],
                 ],
             ]),
         ]);
 
         $this->actingAs($user)
-            ->post(route('leads.search.osm'), ['city' => 'Lagos', 'category' => 'bakery'])
+            ->post(route('leads.search.osm'), ['city' => 'Lagos', 'category' => 'bakery', 'require_email' => 1])
             ->assertRedirect();
 
-        $this->assertDatabaseHas('leads', ['business_name' => 'No Site Bakery', 'source' => 'osm', 'osm_id' => 'node/111']);
+        $this->assertDatabaseHas('leads', ['business_name' => 'No Site Bakery', 'source' => 'osm', 'osm_id' => 'node/111', 'email' => 'hello@nosite.test']);
         $this->assertDatabaseMissing('leads', ['business_name' => 'Has Site Bakery']);
+        $this->assertDatabaseMissing('leads', ['business_name' => 'No Email Bakery']);
 
         $saved = Lead::where('osm_id', 'node/111')->firstOrFail();
         $this->assertSame('https://www.openstreetmap.org/node/111', $saved->sourceUrl());
         $this->assertStringContainsString('google.com/maps/search', $saved->mapsSearchUrl());
 
+        // Seed a lead without email to ensure /leads strictly shows email leads by default and hides phone numbers
+        Lead::create(['business_name' => 'Phone Only Shop', 'source' => 'manual', 'phone' => '555-0001']);
+
         $this->actingAs($user)
             ->get(route('leads.index'))
             ->assertOk()
+            ->assertSee('hello@nosite.test')
+            ->assertDontSee('08012345678')
+            ->assertDontSee('Phone Only Shop')
             ->assertSee('https://www.openstreetmap.org/node/111', false)
             ->assertSee('target="_blank"', false);
     }

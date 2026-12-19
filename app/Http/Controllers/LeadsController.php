@@ -16,20 +16,22 @@ class LeadsController extends Controller
 {
     public function index(Request $request)
     {
+        $emailOnly = $request->has('email_only') ? $request->boolean('email_only') : true;
+
         $leads = Lead::query()
+            ->when($emailOnly, fn ($q) => $q->whereNotNull('email')->where('email', '!=', ''))
             ->when($request->status, fn ($q, $status) => $q->where('status', $status))
             ->when($request->city, fn ($q, $city) => $q->where('city', 'like', "%{$city}%"))
             ->when($request->niche, fn ($q, $niche) => $q->where('niche', 'like', "%{$niche}%"))
             ->when($request->search, fn ($q, $search) => $q->where(function ($sub) use ($search) {
                 $sub->where('business_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             }))
             ->latest()
             ->paginate(20)
             ->withQueryString();
 
-        return view('app.leads.index', compact('leads'));
+        return view('app.leads.index', compact('leads', 'emailOnly'));
     }
 
     public function store(Request $request)
@@ -150,16 +152,20 @@ class LeadsController extends Controller
         $data = $request->validate([
             'city' => ['required', 'string', 'max:120'],
             'category' => ['required', 'string', 'max:120'],
+            'require_email' => ['nullable', 'boolean'],
         ]);
 
-        $result = $osm->searchAndSave($data['city'], $data['category']);
+        $requireEmail = $request->has('require_email') ? $request->boolean('require_email') : false;
+        $result = $osm->searchAndSave($data['city'], $data['category'], 10000, $requireEmail);
         if ($result['error']) {
             return back()->with('error', $result['error']);
         }
 
+        $filterNote = $requireEmail ? ' with email' : '';
+
         return back()->with(
             'success',
-            "Checked {$result['checked']} OSM candidate(s) and saved {$result['saved']} new lead(s). OpenStreetMap is incomplete — verify 'No website listed - verify'."
+            "Checked {$result['checked']} OSM candidate(s){$filterNote} and saved {$result['saved']} new lead(s). OpenStreetMap is incomplete — verify 'No website listed - verify'."
         );
     }
 

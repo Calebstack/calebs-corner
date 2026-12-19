@@ -12,11 +12,17 @@
     <div class="col-lg-6">
         <div class="card p-3 h-100">
             <h2 class="h6 fw-bold mb-2"><i class="bi bi-geo-alt text-primary me-1"></i> Find via OpenStreetMap</h2>
-            <form method="POST" action="{{ route('leads.search.osm') }}" class="row g-2">
+            <form method="POST" action="{{ route('leads.search.osm') }}" class="row g-2 align-items-center">
                 @csrf
                 <div class="col-sm-5"><input class="form-control form-control-sm" name="city" placeholder="City (e.g. Austin, TX)" required></div>
                 <div class="col-sm-4"><input class="form-control form-control-sm" name="category" placeholder="Category (e.g. bakery)" required></div>
                 <div class="col-sm-3"><button class="btn btn-primary btn-sm w-100" type="submit">Search OSM</button></div>
+                <div class="col-12">
+                    <label class="form-check form-check-inline small mb-0">
+                        <input class="form-check-input" type="checkbox" name="require_email" value="1" checked>
+                        <span class="form-check-label">Only businesses with email</span>
+                    </label>
+                </div>
             </form>
         </div>
     </div>
@@ -45,8 +51,8 @@
 </div>
 
 <form class="card p-3 mb-3 row g-2 align-items-center" method="GET" action="{{ route('leads.index') }}">
-    <div class="col-md-3"><input class="form-control form-control-sm" name="search" value="{{ request('search') }}" placeholder="Search name/email/phone"></div>
-    <div class="col-md-3"><input class="form-control form-control-sm" name="city" value="{{ request('city') }}" placeholder="City"></div>
+    <div class="col-md-3"><input class="form-control form-control-sm" name="search" value="{{ request('search') }}" placeholder="Search business or email"></div>
+    <div class="col-md-2"><input class="form-control form-control-sm" name="city" value="{{ request('city') }}" placeholder="City"></div>
     <div class="col-md-2"><input class="form-control form-control-sm" name="niche" value="{{ request('niche') }}" placeholder="Niche"></div>
     <div class="col-md-2">
         <select class="form-select form-select-sm" name="status">
@@ -56,7 +62,13 @@
             @endforeach
         </select>
     </div>
-    <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100" type="submit">Filter</button></div>
+    <div class="col-md-2">
+        <select class="form-select form-select-sm" name="email_only">
+            <option value="1" @selected($emailOnly)>Email only</option>
+            <option value="0" @selected(! $emailOnly)>All leads</option>
+        </select>
+    </div>
+    <div class="col-md-1"><button class="btn btn-outline-primary btn-sm w-100" type="submit">Filter</button></div>
 </form>
 
 <form method="POST" action="{{ route('leads.export.pdf') }}">
@@ -79,7 +91,7 @@
                         <th style="width: 36px;"></th>
                         <th>Business</th>
                         <th>Niche / City</th>
-                        <th>Contact</th>
+                        <th>Email</th>
                         <th>Source &amp; Links</th>
                         <th>Status</th>
                     </tr>
@@ -97,8 +109,11 @@
                             </td>
                             <td class="small">{{ $lead->niche ?: '—' }} <span class="text-muted-cc">· {{ $lead->city ?: '—' }}</span></td>
                             <td class="small">
-                                @if ($lead->phone)<div>{{ $lead->phone }}</div>@endif
-                                @if ($lead->email)<div class="text-muted-cc">{{ $lead->email }}</div>@endif
+                                @if ($lead->email)
+                                    <a class="text-decoration-none" href="mailto:{{ $lead->email }}">{{ $lead->email }}</a>
+                                @else
+                                    <span class="text-muted-cc">—</span>
+                                @endif
                             </td>
                             <td class="small">
                                 <div class="d-flex flex-wrap align-items-center gap-1">
@@ -117,7 +132,7 @@
                             <td><span class="badge {{ $lead->status === 'replied' ? 'text-bg-success' : ($lead->status === 'messaged' ? 'text-bg-info' : 'text-bg-light text-dark border') }}">{{ ucfirst($lead->status) }}</span></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-center text-muted-cc py-4">No leads yet.</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted-cc py-4">{{ $emailOnly ? 'No leads with email yet. Search OSM with "Only businesses with email" checked, paste a link, or switch the filter to "All leads".' : 'No leads yet.' }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

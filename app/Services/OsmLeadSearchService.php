@@ -36,18 +36,24 @@ class OsmLeadSearchService
     /**
      * @return array{saved: int, checked: int, error: ?string}
      */
-    public function searchAndSave(string $city, string $category, int $radiusMeters = 10000): array
-    {
+    public function searchAndSave(
+        string $city,
+        string $category,
+        int $radiusMeters = 10000,
+        bool $requireEmail = false
+    ): array {
         $normalizedCity = trim($city);
         $normalizedCategory = trim($category);
-        $radius = max(1000, min(30000, $radiusMeters));
-        $cacheKey = 'osm-search:v2:'.md5(strtolower($normalizedCity.'|'.$normalizedCategory.'|'.$radius));
+        // Use a wider radius when filtering strictly for email because fewer OSM entries include email
+        $effectiveRadius = $requireEmail ? max(25000, $radiusMeters) : $radiusMeters;
+        $radius = max(1000, min(50000, $effectiveRadius));
+        $cacheKey = 'osm-search:v3:'.md5(strtolower($normalizedCity.'|'.$normalizedCategory.'|'.$radius.'|'.($requireEmail ? 'email' : 'all')));
 
         $candidates = Cache::get($cacheKey);
 
         if (! is_array($candidates)) {
             try {
-                $candidates = $this->fetchCandidates($normalizedCity, $normalizedCategory, $radius);
+                $candidates = $this->fetchCandidates($normalizedCity, $normalizedCategory, $radius, $requireEmail);
                 if ($candidates !== []) {
                     Cache::put($cacheKey, $candidates, now()->addDay());
                 }
@@ -81,7 +87,7 @@ class OsmLeadSearchService
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function fetchCandidates(string $city, string $category, int $radius): array
+    private function fetchCandidates(string $city, string $category, int $radius, bool $requireEmail): array
     {
         $this->respectNominatimRateLimit();
 
@@ -106,26 +112,30 @@ class OsmLeadSearchService
         $lon = (float) $geo[0]['lon'];
         $osmTag = $this->normalizeCategory($category);
 
-        // Filter out businesses that already have a website directly inside Overpass
-        $query = sprintf(
-            '[out:json][timeout:15];(nwr["name"]["shop"="%1$s"][!"website"][!"contact:website"][!"url"](around:%2$d,%3$F,%4$F);nwr["name"]["amenity"="%1$s"][!"website"][!"contact:website"][!"url"](around:%2$d,%3$F,%4$F);nwr["name"]["craft"="%1$s"][!"website"][!"contact:website"][!"url"](around:%2$d,%3$F,%4$F);nwr["name"]["office"="%1$s"][!"website"][!"contact:website"][!"url"](around:%2$d,%3$F,%4$F););out center 100;',
-            $osmTag,
-            $radius,
-            $lat,
-            $lon
-        );
+        // Filter directly inside Overpass so queries stay fast
+        $noWebsite = '[!"website"][!"contact:website"][!"url"]';
+        $clauses = [];
+        foreach (['shop', 'amenity', 'craft', 'office'] as $key) {
+            if ($requireEmail) {
+                $clauses[] = sprintf('nwr["name"]["%s"="%s"]["email"]%s(around:%d,%F,%F);', $key, $osmTag, $noWebsite, $radius, $lat, $lon);
+                $clauses[] = sprintf('nwr["name"]["%s"="%s"]["contact:email"]%s(around:%d,%F,%F);', $key, $osmTag, $noWebsite, $radius, $lat, $lon);
+            } else {
+                $clauses[] = sprintf('nwr["name"]["%s"="%s"]%s(around:%d,%F,%F);', $key, $osmTag, $noWebsite, $radius, $lat, $lon);
+            }
+        }
+        $query = '[out:json][timeout:18];('.implode('', $clauses).');out center 100;';
 
         foreach (self::OVERPASS_ENDPOINTS as $endpoint) {
             try {
                 $overpass = Http::withHeaders([
                     'User-Agent' => 'CalebsCorner/1.0 (personal lead finder)',
-                ])->timeout(12)->asForm()->post($endpoint, [
+                ])->timeout(15)->asForm()->post($endpoint, [
                     'data' => $query,
                 ]);
 
                 $elements = $overpass->json('elements');
                 if ($overpass->successful() && is_array($elements)) {
-                    return $this->mapOverpassElements($elements, $city, $category);
+                    return $this->mapOverpassElements($elements, $city, $category, $requireEmail);
                 }
             } catch (\Throwable) {
                 // Try the next mirror
@@ -145,7 +155,7 @@ class OsmLeadSearchService
         ]);
 
         if ($poiResponse->successful() && is_array($poiResponse->json())) {
-            return $this->mapNominatimPlaces($poiResponse->json(), $city, $category);
+            return $this->mapNominatimPlaces($poiResponse->json(), $city, $category, $requireEmail);
         }
 
         throw new \RuntimeException('OpenStreetMap servers are temporarily busy. Please try again in a minute.');
@@ -155,18 +165,29 @@ class OsmLeadSearchService
      * @param  array<int, array<string, mixed>>  $elements
      * @return array<int, array<string, mixed>>
      */
-    private function mapOverpassElements(array $elements, string $city, string $category): array
+    private function mapOverpassElements(array $elements, string $city, string $category, bool $requireEmail): array
     {
         return collect($elements)
-            ->filter(function (array $element): bool {
+            ->filter(function (array $element) use ($requireEmail): bool {
                 $tags = $element['tags'] ?? [];
                 if (empty($tags['name'])) {
                     return false;
                 }
 
-                return empty($tags['website'])
+                $noWeb = empty($tags['website'])
                     && empty($tags['contact:website'])
                     && empty($tags['url']);
+                if (! $noWeb) {
+                    return false;
+                }
+
+                if ($requireEmail) {
+                    $email = trim((string) ($tags['email'] ?? $tags['contact:email'] ?? ''));
+
+                    return $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+                }
+
+                return true;
             })
             ->take(100)
             ->map(function (array $element) use ($city, $category): array {
@@ -199,19 +220,30 @@ class OsmLeadSearchService
      * @param  array<int, array<string, mixed>>  $places
      * @return array<int, array<string, mixed>>
      */
-    private function mapNominatimPlaces(array $places, string $city, string $category): array
+    private function mapNominatimPlaces(array $places, string $city, string $category, bool $requireEmail): array
     {
         return collect($places)
-            ->filter(function (array $place): bool {
+            ->filter(function (array $place) use ($requireEmail): bool {
                 $name = $place['name'] ?? '';
                 $tags = $place['extratags'] ?? [];
                 if ($name === '') {
                     return false;
                 }
 
-                return empty($tags['website'])
+                $noWeb = empty($tags['website'])
                     && empty($tags['contact:website'])
                     && empty($tags['url']);
+                if (! $noWeb) {
+                    return false;
+                }
+
+                if ($requireEmail) {
+                    $email = trim((string) ($tags['email'] ?? $tags['contact:email'] ?? ''));
+
+                    return $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+                }
+
+                return true;
             })
             ->map(function (array $place) use ($city, $category): array {
                 $tags = $place['extratags'] ?? [];
