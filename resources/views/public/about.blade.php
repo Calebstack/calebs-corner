@@ -1,30 +1,58 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    @if (env('PUBLIC_NOINDEX', true))<meta name="robots" content="noindex,nofollow">@endif
-    <title>About Caleb</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body>
-<nav><a href="{{ route('public.home') }}">Home</a><a href="{{ route('public.about') }}">About</a><a href="{{ route('login') }}">Login</a></nav>
-<main>
-    <h1>Caleb</h1>
-    <section class="timeline">
-        <p><strong>2024</strong> — B.Sc. Computer Science, Redeemer's University</p>
-        <p>Software Development Certificate — Moat Academy</p>
-        <p>Remote UI Designer — HOPn, Germany</p>
-        <p>NYSC — Powersoft Integrated Solutions Ltd, Lagos</p>
-    </section>
-</main>
-<footer>
-    <a href="{{ config('links.linkedin') }}" target="_blank" rel="noopener"><i class="bi bi-linkedin"></i></a>
-    <a href="{{ config('links.whatsapp') }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i></a>
-    <a href="{{ config('links.github') }}" target="_blank" rel="noopener"><i class="bi bi-github"></i></a>
-    <a href="{{ config('links.gmail') }}"><i class="bi bi-envelope"></i></a>
-    <a href="{{ config('links.portfolio') }}" target="_blank" rel="noopener"><i class="bi bi-person-badge"></i></a>
-    <a href="{{ config('links.freelance') }}" target="_blank" rel="noopener"><i class="bi bi-briefcase"></i></a>
-</footer>
-</body>
-</html>
+@extends('layouts.public', ['title' => "About — Caleb's Corner"])
+
+@section('content')
+<section class="container py-5">
+    <div class="row g-5 align-items-start">
+        <div class="col-lg-6">
+            <h1 class="fw-bold mb-3">Caleb</h1>
+            <p class="lead text-muted-cc mb-4">
+                Builder, designer, and tinkerer. I like crafting clean software, sharp interfaces, and small tools that make everyday work smoother.
+            </p>
+            <div class="row g-3">
+                <div class="col-6">
+                    <div class="photo-frame">
+                        <div class="photo-placeholder-label">
+                            <i class="bi bi-image fs-2"></i>
+                            <span>about-1.jpg</span>
+                        </div>
+                        <img src="{{ asset('images/about-1.jpg') }}" alt="Caleb photo 1">
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="photo-frame">
+                        <div class="photo-placeholder-label">
+                            <i class="bi bi-image fs-2"></i>
+                            <span>about-2.jpg</span>
+                        </div>
+                        <img src="{{ asset('images/about-2.jpg') }}" alt="Caleb photo 2">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card p-4 p-lg-5">
+                <h2 class="h5 fw-bold mb-4">Timeline</h2>
+                <div class="timeline-list">
+                    <div class="timeline-item">
+                        <div class="fw-semibold">B.Sc. Computer Science</div>
+                        <div class="text-muted-cc small">Redeemer's University (2024)</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="fw-semibold">Software Development Certificate</div>
+                        <div class="text-muted-cc small">Moat Academy</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="fw-semibold">Remote UI Designer</div>
+                        <div class="text-muted-cc small">HOPn (Germany)</div>
+                    </div>
+                    <div class="timeline-item pb-0">
+                        <div class="fw-semibold">NYSC Assignment</div>
+                        <div class="text-muted-cc small">Powersoft Integrated Solutions Ltd, Lagos</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+@endsection

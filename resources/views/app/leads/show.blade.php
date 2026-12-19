@@ -1,10 +1,122 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => $lead->business_name . " — Caleb's Corner"])
+
 @section('content')
-<h1>{{ $lead->business_name }}</h1>
-<div class="card p-4">
-@if($lead->facebook_url)<a target="_blank" rel="noopener" href="{{ $lead->facebook_url }}">Open Facebook</a>@endif
-<form method="POST" action="{{ route('leads.update',$lead) }}" class="mt-3">@csrf @method('PATCH')
-<select class="form-control mb-2" name="status">@foreach(['new','messaged','replied','closed'] as $status)<option @selected($lead->status === $status)>{{ $status }}</option>@endforeach</select>
-<textarea class="form-control mb-2" name="notes">{{ $lead->notes }}</textarea><button class="btn btn-primary">Save</button></form>
+<div class="mb-3">
+    <a class="small text-decoration-none" href="{{ route('leads.index') }}"><i class="bi bi-arrow-left me-1"></i>Back to Leads</a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">{{ $lead->business_name }}</h1>
+        <div class="small text-muted-cc">
+            {{ $lead->niche ?: 'General' }} · {{ $lead->city ?: 'Unknown city' }} · Source: {{ $lead->source }}
+        </div>
+        @if ($lead->source === 'osm' && ! $lead->website)
+            <span class="badge text-bg-warning-subtle text-warning-emphasis border mt-2">No website listed - verify</span>
+        @endif
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if ($lead->facebook_url)
+            <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener" href="{{ $lead->facebook_url }}">
+                <i class="bi bi-facebook me-1"></i> Open Facebook (manual message)
+            </a>
+        @endif
+        @if ($lead->yelp_url)
+            <a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ $lead->yelp_url }}">
+                <i class="bi bi-box-arrow-up-right me-1"></i> Yelp
+            </a>
+        @endif
+        @if ($lead->website)
+            <a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ $lead->website }}">
+                <i class="bi bi-globe me-1"></i> Website
+            </a>
+        @endif
+        <form method="POST" action="{{ route('leads.mark.messaged', $lead) }}">
+            @csrf
+            <button class="btn btn-success btn-sm" type="submit"><i class="bi bi-check2-all me-1"></i> Mark messaged</button>
+        </form>
+        <form method="POST" action="{{ route('leads.destroy', $lead) }}" onsubmit="return confirm('Delete this lead?');">
+            @csrf
+            @method('DELETE')
+            <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash"></i></button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card p-4 mb-3">
+            <h2 class="h6 fw-bold mb-3">Details &amp; notes</h2>
+            <form method="POST" action="{{ route('leads.update', $lead) }}">
+                @csrf
+                @method('PATCH')
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small">Status</label>
+                        <select class="form-select form-select-sm" name="status">
+                            @foreach (['new', 'messaged', 'replied', 'closed'] as $status)
+                                <option value="{{ $status }}" @selected($lead->status === $status)>{{ ucfirst($status) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Phone</label>
+                        <input class="form-control form-control-sm" name="phone" value="{{ $lead->phone }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Email</label>
+                        <input class="form-control form-control-sm" type="email" name="email" value="{{ $lead->email }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Facebook URL</label>
+                        <input class="form-control form-control-sm" type="url" name="facebook_url" value="{{ $lead->facebook_url }}">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Notes</label>
+                    <textarea class="form-control" name="notes" rows="4">{{ $lead->notes }}</textarea>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">Save changes</button>
+            </form>
+        </div>
+
+        <div class="card p-4">
+            <h2 class="h6 fw-bold mb-3">Outreach history</h2>
+            @forelse ($lead->outreachLogs as $log)
+                <div class="border-top pt-2 mt-2 small">
+                    <div class="d-flex justify-content-between">
+                        <strong>{{ $log->subject ?: '(no subject)' }}</strong>
+                        <span class="text-muted-cc">{{ $log->sent_at?->format('M j, Y H:i') }}</span>
+                    </div>
+                    <div class="text-muted-cc">{{ $log->direction }} · {{ $log->connectedEmail?->email }}</div>
+                    <div class="mt-1" style="white-space: pre-wrap;">{{ $log->body }}</div>
+                </div>
+            @empty
+                <p class="small text-muted-cc mb-0">No outreach logged yet.</p>
+            @endforelse
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card p-4">
+            <h2 class="h6 fw-bold mb-3">Schedule follow-up</h2>
+            <form method="POST" action="{{ route('leads.followups.store', $lead) }}" class="mb-3">
+                @csrf
+                <div class="mb-2">
+                    <label class="form-label small">Due date &amp; time</label>
+                    <input class="form-control form-control-sm" type="datetime-local" name="due_at" value="{{ now()->addDays(3)->format('Y-m-d\TH:i') }}" required>
+                </div>
+                <button class="btn btn-primary btn-sm w-100" type="submit">Schedule reminder</button>
+            </form>
+            @forelse ($lead->reminders as $reminder)
+                <div class="border-top pt-2 mt-2 small d-flex justify-content-between align-items-center">
+                    <span>{{ $reminder->due_at->format('M j, Y H:i') }}</span>
+                    <span class="badge text-bg-secondary">{{ $reminder->status }}</span>
+                </div>
+            @empty
+                <div class="small text-muted-cc">No reminders scheduled.</div>
+            @endforelse
+        </div>
+    </div>
 </div>
 @endsection

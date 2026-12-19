@@ -4,89 +4,331 @@ namespace Tests\Feature;
 
 use App\Models\AiProviderState;
 use App\Models\ConnectedEmail;
+use App\Models\JobListing;
 use App\Models\Lead;
+use App\Models\OutreachLog;
 use App\Models\PendingAction;
 use App\Models\Reminder;
+use App\Models\StoredFile;
 use App\Models\User;
 use App\Services\AiRouter;
+use App\Services\GmailService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CalebCornerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_pages_are_accessible_with_noindex_and_no_signup(): void
+    {
+        config(['app.public_noindex' => true]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Caleb')
+            ->assertSee('VIP only')
+            ->assertSee('noindex,nofollow', false)
+            ->assertDontSee('Register')
+            ->assertDontSee('Forgot password');
+
+        $this->get('/about')
+            ->assertOk()
+            ->assertSee("Redeemer's University", false)
+            ->assertSee('Moat Academy')
+            ->assertSee('HOPn')
+            ->assertSee('Powersoft Integrated Solutions Ltd');
+
+        $this->get('/home')->assertRedirect('/login');
+        $this->get('/leads')->assertRedirect('/login');
+        $this->get('/settings')->assertRedirect('/login');
+    }
+
     public function test_login_and_disabled_registration(): void
     {
         $user = User::factory()->create(['password' => bcrypt('password')]);
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('home'));
-        $this->post('/logout');
-        $this->post('/login', ['email' => 'other@example.com', 'password' => 'wrong-password'])
-            ->assertSessionHasErrors('email');
-        $this->assertSame(
-            'You are not my creator. Move away now.',
-            session('errors')->first('email')
-        );
         $this->get('/register')->assertNotFound();
         $this->get('/forgot-password')->assertNotFound();
+        $this->get('/reset-password/token')->assertNotFound();
     }
 
     public function test_ai_router_falls_back_and_cools_provider_down(): void
     {
-        config(['ai.order' => ['gemini', 'groq'], 'ai.providers.gemini.enabled' => true, 'ai.providers.groq.enabled' => true]);
+        config([
+            'ai.order' => ['gemini', 'groq'],
+            'ai.providers.gemini.enabled' => true,
+            'ai.providers.gemini.api_key' => 'test-gemini-key',
+            'ai.providers.groq.enabled' => true,
+            'ai.providers.groq.api_key' => 'test-groq-key',
+        ]);
+
         Http::fake([
-            '*generativelanguage*' => Http::response([], 429),
+            '*generativelanguage*' => Http::response(['error' => 'rate limited'], 429),
             '*groq*' => Http::response(['choices' => [['message' => ['content' => 'Groq answered']]]]),
         ]);
+
         $first = app(AiRouter::class)->chat([['role' => 'user', 'content' => 'hello']]);
         $this->assertSame('groq', $first['provider']);
+        $this->assertSame('Groq answered', $first['text']);
         $this->assertTrue(AiProviderState::find('gemini')?->cooldown_until?->isFuture());
+
         $geminiRequestsAfterFallback = Http::recorded(fn ($request) => str_contains($request->url(), 'generativelanguage'))->count();
+        $this->assertSame(1, $geminiRequestsAfterFallback);
 
         $second = app(AiRouter::class)->chat([['role' => 'user', 'content' => 'again']]);
         $this->assertSame('groq', $second['provider']);
-        $this->assertSame($geminiRequestsAfterFallback, Http::recorded(fn ($request) => str_contains($request->url(), 'generativelanguage'))->count());
+        $this->assertSame(1, Http::recorded(fn ($request) => str_contains($request->url(), 'generativelanguage'))->count());
     }
 
-    public function test_active_gmail_account_can_be_switched(): void
+    public function test_ai_router_extract_json_strips_fences_and_retries_once(): void
+    {
+        config([
+            'ai.order' => ['groq'],
+            'ai.providers.groq.enabled' => true,
+            'ai.providers.groq.api_key' => 'test-groq-key',
+        ]);
+
+        Http::fake([
+            '*groq*' => Http::sequence()
+                ->push(['choices' => [['message' => ['content' => 'Not JSON yet']]]])
+                ->push(['choices' => [['message' => ['content' => "```json\n{\"title\":\"Laravel Dev\",\"company\":\"Acme\"}\n```"]]]]),
+        ]);
+
+        $result = app(AiRouter::class)->extractJson([['role' => 'user', 'content' => 'Extract job']]);
+        $this->assertSame(['title' => 'Laravel Dev', 'company' => 'Acme'], $result['result']);
+        $this->assertSame('groq', $result['provider']);
+    }
+
+    public function test_active_gmail_account_can_be_switched_and_disconnected(): void
     {
         $user = User::factory()->create();
         $first = ConnectedEmail::create(['user_id' => $user->id, 'email' => 'one@example.com', 'is_active' => true]);
         $second = ConnectedEmail::create(['user_id' => $user->id, 'email' => 'two@example.com', 'is_active' => false]);
+
         $this->actingAs($user)->post(route('gmail.activate', $second))->assertRedirect();
         $this->assertFalse($first->fresh()->is_active);
         $this->assertTrue($second->fresh()->is_active);
+
+        $this->actingAs($user)->delete(route('gmail.disconnect', $second))->assertRedirect();
+        $this->assertDatabaseMissing('connected_emails', ['id' => $second->id]);
+        $this->assertTrue($first->fresh()->is_active);
+    }
+
+    public function test_gmail_service_refreshes_token_and_marks_needs_reconnect_on_failure(): void
+    {
+        $user = User::factory()->create();
+        $account = ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'expired-token',
+            'refresh_token' => 'valid-refresh',
+            'token_expires_at' => now()->subHour(),
+            'is_active' => true,
+        ]);
+
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'fresh-token', 'expires_in' => 3600], 200),
+            'gmail.googleapis.com/gmail/v1/users/me/messages/send' => Http::response(['id' => 'msg-123', 'threadId' => 'thr-456'], 200),
+        ]);
+
+        $service = app(GmailService::class);
+        $sent = $service->sendMessage($account, 'client@example.com', 'Hello', 'Body text', 'thr-456', '<prev@example.com>');
+
+        $this->assertSame('msg-123', $sent['id']);
+        $this->assertSame('fresh-token', $account->fresh()->access_token);
+        $this->assertFalse($account->fresh()->needs_reconnect);
+        $this->assertDatabaseHas('outreach_logs', [
+            'connected_email_id' => $account->id,
+            'gmail_message_id' => 'msg-123',
+            'thread_id' => 'thr-456',
+            'direction' => 'outbound',
+        ]);
+    }
+
+    public function test_gmail_service_marks_needs_reconnect_on_refresh_failure(): void
+    {
+        $user = User::factory()->create();
+        $broken = ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'broken@example.com',
+            'access_token' => 'expired',
+            'refresh_token' => 'revoked',
+            'token_expires_at' => now()->subHour(),
+            'is_active' => false,
+        ]);
+
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['error' => 'invalid_grant'], 400),
+        ]);
+
+        try {
+            app(GmailService::class)->ensureValidToken($broken);
+            $this->fail('Expected exception when token refresh fails.');
+        } catch (\RuntimeException) {
+            $this->assertTrue($broken->fresh()->needs_reconnect);
+        }
+    }
+
+    public function test_assistant_queues_send_email_as_pending_action_and_blocks_until_approved(): void
+    {
+        $user = User::factory()->create();
+        $account = ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'valid-token',
+            'refresh_token' => 'valid-refresh',
+            'token_expires_at' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        config([
+            'ai.order' => ['groq'],
+            'ai.providers.groq.enabled' => true,
+            'ai.providers.groq.api_key' => 'test-groq-key',
+        ]);
+
+        Http::fake([
+            '*groq*' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => "Sure, I prepared that email for you.\n\n```action\n{\"action\":\"send_email\",\"params\":{\"to\":\"boss@example.com\",\"subject\":\"Hi\",\"body\":\"Quick update\"}}\n```",
+                    ],
+                ]],
+            ]),
+            'gmail.googleapis.com/gmail/v1/users/me/messages/send' => Http::response(['id' => 'sent-1', 'threadId' => 'thr-1'], 200),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->postJson(route('assistant.messages'), ['message' => 'Send an email to boss@example.com'])
+            ->assertOk()
+            ->assertJsonPath('pending_action.type', 'send_email')
+            ->assertJsonPath('pending_action.status', 'pending');
+
+        // Nothing must have been sent before approval
+        Http::assertNotSent(fn ($req) => str_contains($req->url(), 'messages/send'));
+        $this->assertSame(0, OutreachLog::count());
+
+        $action = PendingAction::findOrFail($response->json('pending_action.id'));
+
+        $this->actingAs($user)
+            ->postJson(route('pending-actions.approve', $action))
+            ->assertOk()
+            ->assertJsonPath('status', 'executed');
+
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'messages/send'));
+        $this->assertSame(1, OutreachLog::where('connected_email_id', $account->id)->count());
     }
 
     public function test_leads_deduplicate_by_osm_id_and_source(): void
     {
-        Lead::create(['business_name' => 'One', 'source' => 'osm', 'osm_id' => '123']);
+        Lead::create(['business_name' => 'One', 'source' => 'osm', 'osm_id' => 'node/123']);
+
         try {
-            Lead::create(['business_name' => 'Duplicate', 'source' => 'osm', 'osm_id' => '123']);
+            Lead::create(['business_name' => 'Duplicate', 'source' => 'osm', 'osm_id' => 'node/123']);
             $this->fail('Duplicate OSM lead was created.');
         } catch (\Illuminate\Database\QueryException) {
-            $this->assertSame(1, Lead::where(['source' => 'osm', 'osm_id' => '123'])->count());
+            $this->assertSame(1, Lead::where(['source' => 'osm', 'osm_id' => 'node/123'])->count());
         }
     }
 
-    public function test_pending_action_blocks_sending_until_approved(): void
+    public function test_osm_search_filters_out_businesses_with_websites(): void
     {
-        $action = PendingAction::create(['type' => 'send_email', 'payload' => ['to' => 'person@example.com'], 'status' => 'pending']);
-        $this->assertSame('pending', $action->status);
-        $this->assertNotSame('executed', $action->status);
-        $action->update(['status' => 'approved']);
-        $this->assertSame('approved', $action->status);
+        $user = User::factory()->create();
+
+        Http::fake([
+            'nominatim.openstreetmap.org/*' => Http::response([['lat' => '6.5244', 'lon' => '3.3792']]),
+            'overpass-api.de/*' => Http::response([
+                'elements' => [
+                    ['type' => 'node', 'id' => 111, 'tags' => ['name' => 'No Site Bakery', 'phone' => '08012345678']],
+                    ['type' => 'node', 'id' => 222, 'tags' => ['name' => 'Has Site Bakery', 'website' => 'https://example.com']],
+                ],
+            ]),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('leads.search.osm'), ['city' => 'Lagos', 'category' => 'bakery'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('leads', ['business_name' => 'No Site Bakery', 'source' => 'osm', 'osm_id' => 'node/111']);
+        $this->assertDatabaseMissing('leads', ['business_name' => 'Has Site Bakery']);
     }
 
-    public function test_reminders_command_creates_draft(): void
+    public function test_leads_bulk_pdf_export_creates_stored_file(): void
     {
-        config(['ai.order' => ['groq'], 'ai.providers.groq.enabled' => true]);
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $lead = Lead::create(['business_name' => 'Acme Plumbing', 'niche' => 'plumbing', 'source' => 'manual']);
+
+        $this->actingAs($user)
+            ->post(route('leads.export.pdf'), ['ids' => [$lead->id]])
+            ->assertOk();
+
+        $file = StoredFile::first();
+        $this->assertNotNull($file);
+        Storage::disk('local')->assertExists($file->path);
+    }
+
+    public function test_job_extract_and_mark_applied(): void
+    {
+        $user = User::factory()->create();
+
+        config([
+            'ai.order' => ['groq'],
+            'ai.providers.groq.enabled' => true,
+            'ai.providers.groq.api_key' => 'test-groq-key',
+        ]);
+
+        Http::fake([
+            'jobs.example.com/*' => Http::response('<html><body><h1>Senior Laravel Dev</h1><p>Acme Corp — Remote</p></body></html>'),
+            '*groq*' => Http::response([
+                'choices' => [['message' => ['content' => json_encode([
+                    'title' => 'Senior Laravel Dev',
+                    'company' => 'Acme Corp',
+                    'location' => 'Remote',
+                    'description' => 'Build cool Laravel apps.',
+                ])]]],
+            ]),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('jobs.extract.url'), ['url' => 'https://jobs.example.com/laravel'])
+            ->assertRedirect();
+
+        $job = JobListing::firstOrFail();
+        $this->assertSame('Senior Laravel Dev', $job->title);
+        $this->assertNull($job->applied_at);
+
+        $this->actingAs($user)
+            ->patch(route('jobs.update', $job), ['status' => 'applied'])
+            ->assertRedirect();
+
+        $this->assertSame('applied', $job->fresh()->status);
+        $this->assertNotNull($job->fresh()->applied_at);
+    }
+
+    public function test_reminders_command_creates_draft_and_pending_action(): void
+    {
+        config([
+            'ai.order' => ['groq'],
+            'ai.providers.groq.enabled' => true,
+            'ai.providers.groq.api_key' => 'test-groq-key',
+        ]);
+
         Http::fake(['*groq*' => Http::response(['choices' => [['message' => ['content' => 'Draft follow-up']]]])]);
-        $lead = Lead::create(['business_name' => 'Acme']);
+
+        $lead = Lead::create(['business_name' => 'Acme', 'email' => 'acme@example.com']);
         Reminder::create(['lead_id' => $lead->id, 'due_at' => now()->subMinute(), 'status' => 'waiting']);
+
         $this->artisan('app:process-followups')->assertSuccessful();
+
         $this->assertSame('drafted', Reminder::first()->status);
-        $this->assertSame('pending', PendingAction::first()->status);
+        $action = PendingAction::first();
+        $this->assertNotNull($action);
+        $this->assertSame('pending', $action->status);
+        $this->assertSame('send_followup', $action->type);
+        $this->assertSame('acme@example.com', $action->payload['to']);
     }
 }

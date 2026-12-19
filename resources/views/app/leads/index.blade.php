@@ -1,14 +1,115 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => "Leads — Caleb's Corner"])
+
 @section('content')
-<div class="d-flex justify-content-between"><h1>Leads</h1></div>
-<form class="card p-3 mb-3 d-flex gap-2" method="GET">@foreach(['search','city','status'] as $field)<input class="form-control" name="{{ $field }}" value="{{ request($field) }}" placeholder="{{ ucfirst($field) }}">@endforeach<button class="btn btn-primary">Filter</button></form>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-0">Leads</h1>
+        <small class="text-muted-cc">OpenStreetMap data is incomplete — always verify "No website listed - verify".</small>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h2 class="h6 fw-bold mb-2"><i class="bi bi-geo-alt text-primary me-1"></i> Find via OpenStreetMap</h2>
+            <form method="POST" action="{{ route('leads.search.osm') }}" class="row g-2">
+                @csrf
+                <div class="col-sm-5"><input class="form-control form-control-sm" name="city" placeholder="City (e.g. Lagos)" required></div>
+                <div class="col-sm-4"><input class="form-control form-control-sm" name="category" placeholder="Category (e.g. bakery)" required></div>
+                <div class="col-sm-3"><button class="btn btn-primary btn-sm w-100" type="submit">Search OSM</button></div>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h2 class="h6 fw-bold mb-2"><i class="bi bi-link-45deg text-primary me-1"></i> Extract from pasted link</h2>
+            <form method="POST" action="{{ route('leads.extract.url') }}" class="d-flex gap-2">
+                @csrf
+                <input class="form-control form-control-sm" type="url" name="url" placeholder="Paste Yelp, Facebook, or business URL" required>
+                <button class="btn btn-primary btn-sm text-nowrap" type="submit">Extract</button>
+            </form>
+        </div>
+    </div>
+</div>
+
 <div class="card p-3 mb-3">
-<form method="POST" action="{{ route('leads.store') }}" class="row g-2">@csrf
-<div class="col-md-3"><input class="form-control" name="business_name" placeholder="Business name" required></div>
-<div class="col-md-3"><input class="form-control" name="niche" placeholder="Niche"></div>
-<div class="col-md-3"><input class="form-control" name="city" placeholder="City"></div>
-<div class="col-md-3"><button class="btn btn-primary w-100">Add lead</button></div>
-</form></div>
-@foreach($leads as $lead)<div class="card p-3 mb-2"><a href="{{ route('leads.show',$lead) }}">{{ $lead->business_name }}</a><span class="float-end">{{ $lead->status }}</span></div>@endforeach
+    <h2 class="h6 fw-bold mb-2">Add lead manually</h2>
+    <form method="POST" action="{{ route('leads.store') }}" class="row g-2">
+        @csrf
+        <div class="col-md-3"><input class="form-control form-control-sm" name="business_name" placeholder="Business name" required></div>
+        <div class="col-md-2"><input class="form-control form-control-sm" name="niche" placeholder="Niche"></div>
+        <div class="col-md-2"><input class="form-control form-control-sm" name="city" placeholder="City"></div>
+        <div class="col-md-3"><input class="form-control form-control-sm" type="email" name="email" placeholder="Email"></div>
+        <div class="col-md-2"><button class="btn btn-primary btn-sm w-100" type="submit">Add lead</button></div>
+    </form>
+</div>
+
+<form class="card p-3 mb-3 row g-2 align-items-center" method="GET" action="{{ route('leads.index') }}">
+    <div class="col-md-3"><input class="form-control form-control-sm" name="search" value="{{ request('search') }}" placeholder="Search name/email/phone"></div>
+    <div class="col-md-3"><input class="form-control form-control-sm" name="city" value="{{ request('city') }}" placeholder="City"></div>
+    <div class="col-md-2"><input class="form-control form-control-sm" name="niche" value="{{ request('niche') }}" placeholder="Niche"></div>
+    <div class="col-md-2">
+        <select class="form-select form-select-sm" name="status">
+            <option value="">All statuses</option>
+            @foreach (['new', 'messaged', 'replied', 'closed'] as $st)
+                <option value="{{ $st }}" @selected(request('status') === $st)>{{ ucfirst($st) }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100" type="submit">Filter</button></div>
+</form>
+
+<form method="POST" action="{{ route('leads.export.pdf') }}">
+    @csrf
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <label class="form-check small mb-0">
+            <input class="form-check-input" type="checkbox" id="select-all-leads">
+            <span class="form-check-label">Select all on page</span>
+        </label>
+        <button class="btn btn-outline-secondary btn-sm" type="submit">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Export selected PDF
+        </button>
+    </div>
+
+    <div class="card overflow-hidden mb-3">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 36px;"></th>
+                        <th>Business</th>
+                        <th>Niche / City</th>
+                        <th>Contact</th>
+                        <th>Source</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($leads as $lead)
+                        <tr>
+                            <td><input class="form-check-input lead-checkbox" type="checkbox" name="ids[]" value="{{ $lead->id }}"></td>
+                            <td>
+                                <a class="fw-semibold text-decoration-none" href="{{ route('leads.show', $lead) }}">{{ $lead->business_name }}</a>
+                                @if ($lead->source === 'osm' && ! $lead->website)
+                                    <div><span class="badge text-bg-warning-subtle text-warning-emphasis border" style="font-size: 0.7rem;">No website listed - verify</span></div>
+                                @endif
+                            </td>
+                            <td class="small">{{ $lead->niche ?: '—' }} <span class="text-muted-cc">· {{ $lead->city ?: '—' }}</span></td>
+                            <td class="small">
+                                @if ($lead->phone)<div>{{ $lead->phone }}</div>@endif
+                                @if ($lead->email)<div class="text-muted-cc">{{ $lead->email }}</div>@endif
+                            </td>
+                            <td class="small"><span class="badge text-bg-secondary">{{ $lead->source }}</span></td>
+                            <td><span class="badge {{ $lead->status === 'replied' ? 'text-bg-success' : ($lead->status === 'messaged' ? 'text-bg-info' : 'text-bg-light text-dark border') }}">{{ ucfirst($lead->status) }}</span></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="text-center text-muted-cc py-4">No leads yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+
 {{ $leads->links() }}
 @endsection
