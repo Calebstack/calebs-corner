@@ -331,4 +331,48 @@ class CalebCornerTest extends TestCase
         $this->assertSame('send_followup', $action->type);
         $this->assertSame('acme@example.com', $action->payload['to']);
     }
+
+    public function test_emails_ai_assist_drafts_and_queues_approval(): void
+    {
+        $user = User::factory()->create();
+        ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'valid-token',
+            'token_expires_at' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        config([
+            'ai.order' => ['groq'],
+            'ai.providers.groq.enabled' => true,
+            'ai.providers.groq.api_key' => 'test-groq-key',
+        ]);
+
+        Http::fake([
+            '*groq*' => Http::response([
+                'choices' => [['message' => ['content' => json_encode([
+                    'summary' => 'Prepared a polite reply confirming Tuesday.',
+                    'to' => 'alice@example.com',
+                    'subject' => 'Re: Meeting',
+                    'body' => 'Hi Alice, Tuesday at 2pm works great!',
+                ])]]],
+            ]),
+        ]);
+
+        $this->actingAs($user)
+            ->postJson(route('emails.ai.assist'), [
+                'prompt' => 'Reply saying I am free Tuesday at 2pm',
+                'queue' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('to', 'alice@example.com')
+            ->assertJsonPath('queued.to', 'alice@example.com');
+
+        $this->assertDatabaseHas('pending_actions', [
+            'type' => 'send_email',
+            'status' => 'pending',
+        ]);
+    }
 }

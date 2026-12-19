@@ -94,7 +94,32 @@
                     <h2 class="h6 fw-bold mb-3">Compose email (queues for approval)</h2>
                 @endif
 
-                <form method="POST" action="{{ route('emails.send') }}">
+                <div class="p-3 rounded border mb-4" style="background: var(--cc-surface-soft);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-stars text-primary me-1"></i> AI Email Assistant</h3>
+                        <span id="email-ai-provider" class="small text-muted-cc"></span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-ai-chip="Summarize this email in 3 short bullet points.">Summarize</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-ai-chip="Draft a clear, friendly, professional reply to this email.">Smart reply</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-ai-chip="Draft a polite decline to this email.">Polite decline</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-ai-chip="Draft a brief follow-up email checking in on this thread.">Follow-up</button>
+                    </div>
+                    <div class="d-flex flex-column gap-2">
+                        <textarea id="email-ai-prompt" class="form-control form-control-sm" rows="2" placeholder="Tell AI what to do (e.g. 'Reply saying I am free Tuesday at 2pm' or 'Write a cold outreach email for a local bakery')..."></textarea>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-primary" id="email-ai-fill-btn">
+                                <i class="bi bi-magic me-1"></i> Ask AI &amp; Fill Form
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="email-ai-queue-btn">
+                                <i class="bi bi-shield-check me-1"></i> Draft &amp; Queue Approval
+                            </button>
+                        </div>
+                        <div id="email-ai-summary" class="small p-2 rounded surface border d-none" style="white-space: pre-wrap;"></div>
+                    </div>
+                </div>
+
+                <form id="email-compose-form" method="POST" action="{{ route('emails.send') }}">
                     @csrf
                     @if ($selected)
                         <input type="hidden" name="thread_id" value="{{ $selected['thread_id'] }}">
@@ -119,3 +144,80 @@
     </div>
 @endif
 @endsection
+
+@push('scripts')
+@if ($activeAccount)
+<script>
+(() => {
+    const promptEl = document.getElementById('email-ai-prompt');
+    const summaryEl = document.getElementById('email-ai-summary');
+    const providerEl = document.getElementById('email-ai-provider');
+    const fillBtn = document.getElementById('email-ai-fill-btn');
+    const queueBtn = document.getElementById('email-ai-queue-btn');
+    const form = document.getElementById('email-compose-form');
+    const selectedMessageId = @json($selected['id'] ?? null);
+
+    document.querySelectorAll('[data-ai-chip]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            if (promptEl) promptEl.value = chip.dataset.aiChip;
+        });
+    });
+
+    async function runEmailAi(queue) {
+        const prompt = (promptEl?.value || '').trim();
+        if (!prompt) {
+            window.showToast('Type what you want the AI to do first.', 'info');
+            return;
+        }
+
+        fillBtn.disabled = true;
+        queueBtn.disabled = true;
+        summaryEl.classList.remove('d-none');
+        summaryEl.textContent = 'Thinking…';
+
+        try {
+            const res = await fetch('{{ route('emails.ai.assist') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ prompt, message_id: selectedMessageId, queue })
+            });
+            const data = await res.json();
+
+            if (!res.ok || !data.ok) {
+                summaryEl.textContent = data.error || 'AI could not complete that request.';
+                window.showToast(data.error || 'AI unavailable.', 'error');
+                return;
+            }
+
+            providerEl.textContent = data.provider ? `via ${data.provider}` : '';
+            summaryEl.textContent = data.summary || 'Done.';
+
+            if (data.to && form.querySelector('[name=to]')) form.querySelector('[name=to]').value = data.to;
+            if (data.subject && form.querySelector('[name=subject]')) form.querySelector('[name=subject]').value = data.subject;
+            if (data.body && form.querySelector('[name=body]')) form.querySelector('[name=body]').value = data.body;
+
+            if (data.queued) {
+                window.showToast('Queued for approval! Refreshing to show Approve card…', 'success');
+                setTimeout(() => location.reload(), 900);
+            } else {
+                window.showToast('AI draft filled into the form.', 'success');
+            }
+        } catch (err) {
+            summaryEl.textContent = 'Could not reach the AI assistant.';
+            window.showToast('Network error.', 'error');
+        } finally {
+            fillBtn.disabled = false;
+            queueBtn.disabled = false;
+        }
+    }
+
+    fillBtn?.addEventListener('click', () => runEmailAi(false));
+    queueBtn?.addEventListener('click', () => runEmailAi(true));
+})();
+</script>
+@endif
+@endpush

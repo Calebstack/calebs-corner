@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PendingAction;
+use App\Services\AiRouter;
 use App\Services\GmailService;
 use Illuminate\Http\Request;
 
@@ -33,6 +34,87 @@ class EmailsController extends Controller
             ->get();
 
         return view('app.emails.index', compact('activeAccount', 'messages', 'selected', 'query', 'error', 'pendingEmailActions'));
+    }
+
+    public function aiAssist(Request $request, GmailService $gmail, AiRouter $router)
+    {
+        $data = $request->validate([
+            'prompt' => ['required', 'string', 'max:4000'],
+            'message_id' => ['nullable', 'string', 'max:255'],
+            'queue' => ['nullable', 'boolean'],
+        ]);
+
+        $emailContext = null;
+        $account = $gmail->getActiveAccount($request->user());
+
+        if (! empty($data['message_id']) && $account && ! $account->needs_reconnect) {
+            try {
+                $emailContext = $gmail->getMessage($account, $data['message_id']);
+            } catch (\Throwable) {
+                $emailContext = null;
+            }
+        }
+
+        $contextBlock = $emailContext
+            ? "Current open email:\nFrom: {$emailContext['from']}\nTo: {$emailContext['to']}\nDate: {$emailContext['date']}\nSubject: {$emailContext['subject']}\nBody:\n".str($emailContext['body'] ?: $emailContext['snippet'])->limit(6000)
+            : 'No email is currently open (compose mode).';
+
+        $extraction = $router->extractJson([
+            [
+                'role' => 'system',
+                'content' => 'You are Caleb\'s email assistant. Fulfill the user\'s request using the open email context if provided. Return ONLY a JSON object with keys: summary (string, short response or summary for Caleb), to (string or null, recipient email), subject (string or null), body (string or null, plain-text email draft ready to send). Never claim an email was already sent.',
+            ],
+            [
+                'role' => 'user',
+                'content' => "{$contextBlock}\n\nUser instruction:\n{$data['prompt']}",
+            ],
+        ]);
+
+        if (! is_array($extraction['result'])) {
+            return response()->json([
+                'ok' => false,
+                'error' => $extraction['error'] ?? 'All AI providers are unavailable. Check your API keys in .env.',
+            ], 502);
+        }
+
+        $result = $extraction['result'];
+        $to = $result['to'] ?? null;
+        if (! $to && $emailContext) {
+            $to = preg_match('/<([^>]+)>/', $emailContext['from'], $m) ? $m[1] : $emailContext['from'];
+        }
+        $subject = $result['subject'] ?? ($emailContext ? 'Re: '.preg_replace('/^Re:\s*/i', '', $emailContext['subject']) : null);
+        $body = $result['body'] ?? null;
+        $summary = $result['summary'] ?? 'Draft ready.';
+
+        $pendingAction = null;
+        if (! empty($data['queue']) && $to && filter_var($to, FILTER_VALIDATE_EMAIL) && $body) {
+            $action = PendingAction::create([
+                'type' => 'send_email',
+                'payload' => [
+                    'to' => $to,
+                    'subject' => $subject ?: '(no subject)',
+                    'body' => $body,
+                    'thread_id' => $emailContext['thread_id'] ?? null,
+                    'in_reply_to' => $emailContext['message_id_header'] ?? null,
+                ],
+                'status' => 'pending',
+            ]);
+            $pendingAction = [
+                'id' => $action->id,
+                'to' => $to,
+                'subject' => $subject ?: '(no subject)',
+            ];
+        }
+
+        return response()->json([
+            'ok' => true,
+            'provider' => $extraction['provider'],
+            'summary' => (string) $summary,
+            'to' => $to,
+            'subject' => $subject,
+            'body' => $body,
+            'queued' => $pendingAction,
+        ]);
     }
 
     public function draft(Request $request, GmailService $gmail)

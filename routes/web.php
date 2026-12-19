@@ -38,6 +38,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/pending-actions/{pendingAction}/reject', [PendingActionController::class, 'reject'])->middleware('throttle:20,1')->name('pending-actions.reject');
 
     Route::get('/emails', [EmailsController::class, 'index'])->name('emails.index');
+    Route::post('/emails/ai-assist', [EmailsController::class, 'aiAssist'])->middleware('throttle:20,1')->name('emails.ai.assist');
     Route::post('/emails/draft', [EmailsController::class, 'draft'])->middleware('throttle:20,1')->name('emails.draft');
     Route::post('/emails/send', [EmailsController::class, 'queueSend'])->middleware('throttle:20,1')->name('emails.send');
 
