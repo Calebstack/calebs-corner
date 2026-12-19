@@ -16,6 +16,14 @@
         @endif
     </div>
     <div class="d-flex flex-wrap gap-2">
+        @if ($lead->source === 'osm' && $lead->sourceUrl())
+            <a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ $lead->sourceUrl() }}">
+                <i class="bi bi-map me-1"></i> OpenStreetMap Source
+            </a>
+        @endif
+        <a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="{{ $lead->mapsSearchUrl() }}">
+            <i class="bi bi-geo-alt me-1"></i> Verify on Google Maps
+        </a>
         @if ($lead->facebook_url)
             <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener" href="{{ $lead->facebook_url }}">
                 <i class="bi bi-facebook me-1"></i> Open Facebook (manual message)

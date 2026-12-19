@@ -254,6 +254,16 @@ class CalebCornerTest extends TestCase
 
         $this->assertDatabaseHas('leads', ['business_name' => 'No Site Bakery', 'source' => 'osm', 'osm_id' => 'node/111']);
         $this->assertDatabaseMissing('leads', ['business_name' => 'Has Site Bakery']);
+
+        $saved = Lead::where('osm_id', 'node/111')->firstOrFail();
+        $this->assertSame('https://www.openstreetmap.org/node/111', $saved->sourceUrl());
+        $this->assertStringContainsString('google.com/maps/search', $saved->mapsSearchUrl());
+
+        $this->actingAs($user)
+            ->get(route('leads.index'))
+            ->assertOk()
+            ->assertSee('https://www.openstreetmap.org/node/111', false)
+            ->assertSee('target="_blank"', false);
     }
 
     public function test_leads_bulk_pdf_export_creates_stored_file(): void

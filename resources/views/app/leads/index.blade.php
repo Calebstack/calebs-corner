@@ -80,12 +80,13 @@
                         <th>Business</th>
                         <th>Niche / City</th>
                         <th>Contact</th>
-                        <th>Source</th>
+                        <th>Source &amp; Links</th>
                         <th>Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($leads as $lead)
+                        @php($srcUrl = $lead->sourceUrl())
                         <tr>
                             <td><input class="form-check-input lead-checkbox" type="checkbox" name="ids[]" value="{{ $lead->id }}"></td>
                             <td>
@@ -99,7 +100,20 @@
                                 @if ($lead->phone)<div>{{ $lead->phone }}</div>@endif
                                 @if ($lead->email)<div class="text-muted-cc">{{ $lead->email }}</div>@endif
                             </td>
-                            <td class="small"><span class="badge text-bg-secondary">{{ $lead->source }}</span></td>
+                            <td class="small">
+                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                    @if ($srcUrl)
+                                        <a class="badge text-bg-secondary text-decoration-none" href="{{ $srcUrl }}" target="_blank" rel="noopener" title="Open original source in a new tab">
+                                            {{ $lead->source }} <i class="bi bi-box-arrow-up-right ms-1"></i>
+                                        </a>
+                                    @else
+                                        <span class="badge text-bg-secondary">{{ $lead->source }}</span>
+                                    @endif
+                                    <a class="badge text-bg-light text-primary border text-decoration-none" href="{{ $lead->mapsSearchUrl() }}" target="_blank" rel="noopener" title="Verify on Google Maps">
+                                        Maps <i class="bi bi-box-arrow-up-right ms-1"></i>
+                                    </a>
+                                </div>
+                            </td>
                             <td><span class="badge {{ $lead->status === 'replied' ? 'text-bg-success' : ($lead->status === 'messaged' ? 'text-bg-info' : 'text-bg-light text-dark border') }}">{{ ucfirst($lead->status) }}</span></td>
                         </tr>
                     @empty
