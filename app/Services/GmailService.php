@@ -145,11 +145,11 @@ class GmailService
     }
 
     /**
-     * @return array{id: string, thread_id: ?string, subject: string, from: string, to: string, date: string, message_id_header: ?string, snippet: string, body: string}
+     * @return array{id: string, thread_id: ?string, subject: string, from: string, to: string, date: string, message_id_header: ?string, snippet: string, body: string, body_html: string}
      */
     public function getMessage(ConnectedEmail $account, string $messageId, bool $forceRefresh = false): array
     {
-        $cacheKey = sprintf('gmail:msg:%d:%s', $account->id, $messageId);
+        $cacheKey = sprintf('gmail:msg:v2:%d:%s', $account->id, $messageId);
 
         if ($forceRefresh) {
             Cache::forget($cacheKey);
@@ -252,12 +252,20 @@ class GmailService
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{id: string, thread_id: ?string, subject: string, from: string, to: string, date: string, message_id_header: ?string, snippet: string, body: string}
+     * @return array{id: string, thread_id: ?string, subject: string, from: string, to: string, date: string, message_id_header: ?string, snippet: string, body: string, body_html: string}
      */
     private function parseMessagePayload(array $data, string $fallbackId, bool $metadataOnly): array
     {
         $headers = collect(data_get($data, 'payload.headers', []))
             ->mapWithKeys(fn ($header) => [strtolower((string) ($header['name'] ?? '')) => (string) ($header['value'] ?? '')]);
+
+        $payload = (array) ($data['payload'] ?? []);
+        $bodyHtml = $metadataOnly ? '' : $this->extractHtml($payload);
+        $bodyText = $metadataOnly ? '' : $this->extractPlainText($payload);
+
+        if (! $metadataOnly && $bodyText === '' && $bodyHtml !== '') {
+            $bodyText = $this->htmlToPlainText($bodyHtml);
+        }
 
         return [
             'id' => (string) ($data['id'] ?? $fallbackId),
@@ -268,7 +276,8 @@ class GmailService
             'date' => $headers->get('date', ''),
             'message_id_header' => $headers->get('message-id') ?: null,
             'snippet' => (string) ($data['snippet'] ?? ''),
-            'body' => $metadataOnly ? '' : $this->extractPlainText((array) ($data['payload'] ?? [])),
+            'body' => $bodyText,
+            'body_html' => $bodyHtml,
         ];
     }
 
@@ -300,20 +309,50 @@ class GmailService
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function extractPlainText(array $payload): string
+    private function extractHtml(array $payload): string
     {
         $mimeType = (string) ($payload['mimeType'] ?? '');
         $data = data_get($payload, 'body.data');
 
-        if ($mimeType === 'text/plain' && is_string($data) && $data !== '') {
+        if ($mimeType === 'text/html' && is_string($data) && $data !== '') {
             return $this->base64UrlDecode($data);
         }
 
         $parts = $payload['parts'] ?? [];
         if (is_array($parts)) {
             foreach ($parts as $part) {
-                if (($part['mimeType'] ?? '') === 'text/plain' && is_string(data_get($part, 'body.data'))) {
+                if (($part['mimeType'] ?? '') === 'text/html' && is_string(data_get($part, 'body.data'))) {
                     return $this->base64UrlDecode((string) data_get($part, 'body.data'));
+                }
+            }
+            foreach ($parts as $part) {
+                $nested = $this->extractHtml((array) $part);
+                if ($nested !== '') {
+                    return $nested;
+                }
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function extractPlainText(array $payload): string
+    {
+        $mimeType = (string) ($payload['mimeType'] ?? '');
+        $data = data_get($payload, 'body.data');
+
+        if ($mimeType === 'text/plain' && is_string($data) && $data !== '') {
+            return trim($this->base64UrlDecode($data));
+        }
+
+        $parts = $payload['parts'] ?? [];
+        if (is_array($parts)) {
+            foreach ($parts as $part) {
+                if (($part['mimeType'] ?? '') === 'text/plain' && is_string(data_get($part, 'body.data'))) {
+                    return trim($this->base64UrlDecode((string) data_get($part, 'body.data')));
                 }
             }
             foreach ($parts as $part) {
@@ -325,10 +364,29 @@ class GmailService
         }
 
         if ($mimeType === 'text/html' && is_string($data) && $data !== '') {
-            return trim(html_entity_decode(strip_tags($this->base64UrlDecode($data)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            return $this->htmlToPlainText($this->base64UrlDecode($data));
         }
 
-        return is_string($data) && $data !== '' ? $this->base64UrlDecode($data) : '';
+        return is_string($data) && $data !== '' ? trim($this->base64UrlDecode($data)) : '';
+    }
+
+    private function htmlToPlainText(string $html): string
+    {
+        // Strip HTML comments (including Outlook <!--[if mso]>...<![endif]--> conditionals)
+        $clean = preg_replace('/<!--.*?-->/s', ' ', $html) ?? $html;
+        // Strip head, style, script, noscript, title blocks
+        $clean = preg_replace('/<(head|style|script|noscript|title|svg)[^>]*>.*?<\/\1>/is', ' ', $clean) ?? $clean;
+        // Preserve line breaks for common layout tags
+        $clean = preg_replace('/<br\s*\/?>/i', "\n", $clean) ?? $clean;
+        $clean = preg_replace('/<\/(p|div|tr|li|h[1-6]|section|table)>/i', "\n", $clean) ?? $clean;
+        // Strip remaining tags and decode entities
+        $clean = html_entity_decode(strip_tags($clean), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        // Normalize whitespace while keeping paragraph breaks
+        $clean = preg_replace('/[ \t\x{00A0}]+/u', ' ', $clean) ?? $clean;
+        $clean = preg_replace('/ *\n */', "\n", $clean) ?? $clean;
+        $clean = preg_replace('/\n{3,}/', "\n\n", $clean) ?? $clean;
+
+        return trim($clean);
     }
 
     private function base64UrlEncode(string $value): string

@@ -90,12 +90,40 @@
         <div class="col-lg-7">
             <div class="card p-4">
                 @if ($selected)
-                    <h2 class="h5 fw-bold mb-1">{{ $selected['subject'] }}</h2>
-                    <div class="small text-muted-cc mb-3">
-                        <div><strong>From:</strong> {{ $selected['from'] }}</div>
-                        <div><strong>Date:</strong> {{ $selected['date'] }}</div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <h2 class="h5 fw-bold mb-1">{{ $selected['subject'] }}</h2>
+                            <div class="small text-muted-cc">
+                                <div><strong>From:</strong> {{ $selected['from'] }}</div>
+                                <div><strong>Date:</strong> {{ $selected['date'] }}</div>
+                            </div>
+                        </div>
+                        @if (!empty($selected['body_html']))
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Email view mode">
+                                <button type="button" class="btn btn-primary" data-email-view="html">Design</button>
+                                <button type="button" class="btn btn-outline-secondary" data-email-view="text">Plain text</button>
+                            </div>
+                        @endif
                     </div>
-                    <div class="p-3 rounded border surface mb-4" style="white-space: pre-wrap; max-height: 360px; overflow-y: auto;">{{ $selected['body'] ?: $selected['snippet'] }}</div>
+
+                    @if (!empty($selected['body_html']))
+                        @php
+                            $safeSrcdoc = '<base target="_blank">' . $selected['body_html'];
+                        @endphp
+                        <div id="email-html-view" class="mb-4">
+                            <iframe
+                                sandbox="allow-popups allow-popups-to-escape-sandbox"
+                                referrerpolicy="no-referrer"
+                                srcdoc="{{ $safeSrcdoc }}"
+                                title="Email content"
+                                class="w-100 rounded border"
+                                style="height: 460px; background: #ffffff; resize: vertical;"
+                            ></iframe>
+                        </div>
+                        <div id="email-text-view" class="p-3 rounded border surface mb-4 d-none" style="white-space: pre-wrap; max-height: 420px; overflow-y: auto;">{{ $selected['body'] ?: $selected['snippet'] }}</div>
+                    @else
+                        <div class="p-3 rounded border surface mb-4" style="white-space: pre-wrap; max-height: 420px; overflow-y: auto;">{{ $selected['body'] ?: $selected['snippet'] }}</div>
+                    @endif
                     <h3 class="h6 fw-bold mb-2">Reply (queues for approval)</h3>
                 @else
                     <h2 class="h6 fw-bold mb-3">Compose email (queues for approval)</h2>
@@ -221,6 +249,24 @@
             queueBtn.disabled = false;
         }
     }
+
+    document.querySelectorAll('[data-email-view]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const mode = btn.dataset.emailView;
+            const htmlView = document.getElementById('email-html-view');
+            const textView = document.getElementById('email-text-view');
+            if (!htmlView || !textView) return;
+
+            htmlView.classList.toggle('d-none', mode !== 'html');
+            textView.classList.toggle('d-none', mode !== 'text');
+
+            document.querySelectorAll('[data-email-view]').forEach((other) => {
+                const active = other.dataset.emailView === mode;
+                other.classList.toggle('btn-primary', active);
+                other.classList.toggle('btn-outline-secondary', !active);
+            });
+        });
+    });
 
     fillBtn?.addEventListener('click', () => runEmailAi(false));
     queueBtn?.addEventListener('click', () => runEmailAi(true));

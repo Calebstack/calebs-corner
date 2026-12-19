@@ -375,4 +375,44 @@ class CalebCornerTest extends TestCase
             'status' => 'pending',
         ]);
     }
+
+    public function test_gmail_service_extracts_html_and_strips_outlook_conditionals_from_plain_text(): void
+    {
+        $user = User::factory()->create();
+        $account = ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'valid-token',
+            'token_expires_at' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        $rawHtml = '<html><head><style>body{color:red;}</style></head><body><!--[if mso]><table><tr><td>MSO</td></tr></table><![endif]--><h1>Hello Caleb</h1><p>Welcome aboard!</p></body></html>';
+        $encoded = rtrim(strtr(base64_encode($rawHtml), '+/', '-_'), '=');
+
+        Http::fake([
+            'gmail.googleapis.com/gmail/v1/users/me/messages/html-1*' => Http::response([
+                'id' => 'html-1',
+                'threadId' => 'thr-1',
+                'snippet' => 'Hello Caleb',
+                'payload' => [
+                    'mimeType' => 'text/html',
+                    'headers' => [
+                        ['name' => 'Subject', 'value' => 'Welcome'],
+                        ['name' => 'From', 'value' => 'Team <team@example.com>'],
+                        ['name' => 'Date', 'value' => 'Sat, 19 Dec 2026 12:00:00 +0000'],
+                    ],
+                    'body' => ['data' => $encoded],
+                ],
+            ]),
+        ]);
+
+        $msg = app(GmailService::class)->getMessage($account, 'html-1');
+
+        $this->assertStringContainsString('<h1>Hello Caleb</h1>', $msg['body_html']);
+        $this->assertStringNotContainsString('if mso', $msg['body']);
+        $this->assertStringNotContainsString('color:red', $msg['body']);
+        $this->assertStringContainsString('Hello Caleb', $msg['body']);
+        $this->assertStringContainsString('Welcome aboard!', $msg['body']);
+    }
 }
