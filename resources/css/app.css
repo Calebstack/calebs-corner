@@ -1474,8 +1474,13 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 .co-pubnav {
     position: sticky;
     top: 0;
+    inset-inline: 0;
+    align-self: start;
+    width: 100%;
     z-index: 60;
     padding: 0.85rem 0;
+    background: rgba(251, 248, 242, 0.92);
+    backdrop-filter: blur(14px);
     transition: background var(--co-t), box-shadow var(--co-t), padding var(--co-t);
 }
 
@@ -2236,7 +2241,7 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 html { scroll-behavior: smooth; }
 
 /* ---- Sticky fix (overflow hidden on body breaks position: sticky) ---- */
-.public-body { overflow-x: clip; }
+.public-body { overflow-x: visible; }
 
 /* ---- Buttons & icons polish ---- */
 .btn { font-weight: 700; letter-spacing: -0.005em; transition: transform var(--co-t), box-shadow var(--co-t), background var(--co-t), border-color var(--co-t), color var(--co-t); }
