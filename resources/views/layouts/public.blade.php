@@ -47,15 +47,15 @@
                         <div class="footer-brand-location"><span></span> Built in my bedroom</div>
                     </div>
                 </div>
-                <p class="footer-intro">A small corner of the internet where Caleb turns coffee, code, and occasionally questionable ideas into things that actually work.</p>
+                <p class="footer-intro">Coffee-powered ideas, questionable experiments, and code that usually behaves.</p>
             </div>
-            <div class="footer-social-panel">
-                <div class="footer-social-heading">
-                    <div>
-                        <span class="footer-kicker">Choose your portal</span>
-                        <h2>Want to reach the creator? Try your luck.</h2>
-                    </div>
+            <div class="footer-connect">
+                <div class="footer-social-panel">
+                    <span class="footer-kicker">Choose your portal</span>
                     <i class="bi bi-stars" aria-hidden="true"></i>
+                </div>
+                <div class="footer-reach">
+                    <p>Want to reach the creator? <span>Try your luck.</span></p>
                 </div>
                 <div class="footer-social-links">
                     <a class="social-icon-link social-linkedin" href="{{ config('links.linkedin') }}" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><i class="bi bi-linkedin"></i></a>
