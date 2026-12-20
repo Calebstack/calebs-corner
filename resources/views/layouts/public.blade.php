@@ -44,36 +44,32 @@
                     @include('partials.logo', ['size' => 54])
                     <div>
                         <div class="footer-brand-name">Caleb's Corner</div>
-                        <div class="footer-brand-location"><span></span> Built in Nigeria</div>
+                        <div class="footer-brand-location"><span></span> Built in my bedroom</div>
                     </div>
                 </div>
-                <p class="footer-intro">Where thoughtful ideas become useful digital things. Stay curious. Make something excellent.</p>
-                <a class="footer-email" href="{{ config('links.gmail') }}">
-                    <span>Say hello</span>
-                    <i class="bi bi-arrow-up-right"></i>
-                </a>
+                <p class="footer-intro">A small corner of the internet where Caleb turns coffee, code, and occasionally questionable ideas into things that actually work.</p>
             </div>
             <div class="footer-social-panel">
                 <div class="footer-social-heading">
                     <div>
-                        <span class="footer-kicker">Find me online</span>
-                        <h2>Let's stay connected.</h2>
+                        <span class="footer-kicker">Choose your portal</span>
+                        <h2>Want to reach the creator? Try your luck.</h2>
                     </div>
                     <i class="bi bi-stars" aria-hidden="true"></i>
                 </div>
                 <div class="footer-social-links">
-                    <a class="social-icon-link social-linkedin" href="{{ config('links.linkedin') }}" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><i class="bi bi-linkedin"></i><span>LinkedIn</span></a>
-                    <a class="social-icon-link social-whatsapp" href="{{ config('links.whatsapp') }}" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp"><i class="bi bi-whatsapp"></i><span>WhatsApp</span></a>
-                    <a class="social-icon-link social-github" href="{{ config('links.github') }}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><i class="bi bi-github"></i><span>GitHub</span></a>
-                    <a class="social-icon-link social-email" href="{{ config('links.gmail') }}" aria-label="Email" title="Email"><i class="bi bi-envelope"></i><span>Email</span></a>
-                    <a class="social-icon-link social-portfolio" href="{{ config('links.portfolio') }}" target="_blank" rel="noopener" aria-label="Personal Portfolio" title="Personal Portfolio"><i class="bi bi-person-badge"></i><span>Portfolio</span></a>
-                    <a class="social-icon-link social-freelance" href="{{ config('links.freelance') }}" target="_blank" rel="noopener" aria-label="Freelance Portfolio" title="Freelance Portfolio"><i class="bi bi-briefcase"></i><span>Freelance</span></a>
+                    <a class="social-icon-link social-linkedin" href="{{ config('links.linkedin') }}" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><i class="bi bi-linkedin"></i></a>
+                    <a class="social-icon-link social-whatsapp" href="{{ config('links.whatsapp') }}" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+                    <a class="social-icon-link social-github" href="{{ config('links.github') }}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><i class="bi bi-github"></i></a>
+                    <a class="social-icon-link social-email" href="{{ config('links.gmail') }}" aria-label="Email" title="Email"><i class="bi bi-envelope"></i></a>
+                    <a class="social-icon-link social-portfolio" href="{{ config('links.portfolio') }}" target="_blank" rel="noopener" aria-label="Personal Portfolio" title="Personal Portfolio"><i class="bi bi-person-badge"></i></a>
+                    <a class="social-icon-link social-freelance" href="{{ config('links.freelance') }}" target="_blank" rel="noopener" aria-label="Freelance Portfolio" title="Freelance Portfolio"><i class="bi bi-briefcase"></i></a>
                 </div>
             </div>
         </div>
         <div class="footer-bottom">
-            <span>&copy; {{ date('Y') }} Caleb's Corner</span>
-            <span class="footer-made">Made with <i class="bi bi-heart-fill"></i> and Laravel</span>
+            <span class="footer-copyright">&copy; {{ date('Y') }} <strong>Caleb's Corner</strong></span>
+            <span class="footer-made"><span>Crafted by Caleb</span><i class="bi bi-heart-fill"></i><span>Powered by Laravel</span></span>
         </div>
     </div>
     <div class="big-word" aria-hidden="true">Caleb's CO</div>

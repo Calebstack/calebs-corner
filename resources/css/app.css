@@ -2045,34 +2045,10 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 .footer-intro {
     max-width: 31rem;
-    margin: 1.6rem 0 1.35rem;
+    margin: 1.6rem 0 0;
     color: rgba(251, 248, 242, .72);
     font-size: clamp(1.05rem, 2vw, 1.28rem);
     line-height: 1.55;
-}
-
-.footer-email {
-    display: inline-flex;
-    align-items: center;
-    gap: .65rem;
-    color: var(--co-butter) !important;
-    font-weight: 800;
-    text-decoration: none;
-}
-
-.footer-email i {
-    display: grid;
-    width: 32px;
-    height: 32px;
-    place-items: center;
-    border: 1px solid rgba(255,255,255,.18);
-    border-radius: 50%;
-    transition: transform var(--co-t), background var(--co-t);
-}
-
-.footer-email:hover i {
-    transform: translate(3px, -3px);
-    background: var(--co-coral);
 }
 
 .footer-social-panel {
@@ -2105,8 +2081,10 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 .footer-social-heading h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(1.35rem, 3vw, 1.85rem);
+    max-width: 15ch;
+    font-size: clamp(1.35rem, 3vw, 1.75rem);
     letter-spacing: -.04em;
+    line-height: 1.02;
 }
 
 .footer-social-heading > i {
@@ -2116,17 +2094,16 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 .footer-social-links {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: .55rem;
 }
 
 .social-icon-link {
     min-width: 0;
     height: 52px;
-    display: inline-flex;
+    display: inline-grid;
+    place-items: center;
     align-items: center;
-    gap: .55rem;
-    padding: 0 .8rem;
     border-radius: 15px;
     color: var(--co-cream);
     background: rgba(255,255,255,.075);
@@ -2138,13 +2115,6 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 .social-icon-link i {
     flex: 0 0 auto;
-}
-
-.social-icon-link span {
-    overflow: hidden;
-    font-size: .72rem;
-    font-weight: 800;
-    text-overflow: ellipsis;
 }
 
 .social-icon-link:hover {
@@ -2162,12 +2132,27 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 .footer-bottom {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 1rem;
     margin-top: 3.8rem;
     padding: 1.15rem 0;
     color: rgba(251,248,242,.48);
     border-top: 1px solid rgba(255,255,255,.12);
     font-size: .78rem;
+}
+
+.footer-copyright {
+    letter-spacing: .04em;
+}
+
+.footer-copyright strong {
+    color: rgba(251,248,242,.82);
+}
+
+.footer-made {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
 }
 
 .footer-made i {
@@ -2391,6 +2376,9 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
     .co-brand-text small { display: none; }
     .btn-login-nav { padding: 0.5rem 0.95rem; }
     .pub-section { padding-top: 4.5rem; }
+    .footer-social-links { grid-template-columns: repeat(3, minmax(44px, 1fr)); }
+    .footer-bottom { flex-direction: column; }
+    .footer-made { flex-wrap: wrap; }
     .login-card { padding: 1.75rem 1.4rem 1.5rem; box-shadow: 7px 7px 0 var(--co-ink); }
 }
 
@@ -2688,9 +2676,9 @@ html { scroll-behavior: smooth; }
     .footer-content { padding-top: 3.2rem; }
     .footer-main { grid-template-columns: 1fr; gap: 2.5rem; }
     .footer-social-panel { max-width: 560px; }
-    .footer-social-links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .social-icon-link { height: 48px; padding: 0 .65rem; border-radius: 13px; font-size: 1rem; }
-    .footer-bottom { margin-top: 2.8rem; }
+    .footer-social-links { grid-template-columns: repeat(6, minmax(44px, 1fr)); }
+    .social-icon-link { height: 48px; border-radius: 13px; font-size: 1rem; }
+    .footer-bottom { margin-top: 2.8rem; align-items: flex-start; }
 
     /* login: everything on one screen */
     .login-page { min-height: 100dvh; }
