@@ -135,6 +135,17 @@ window.addEventListener('DOMContentLoaded', () => {
         window.addEventListener('scroll', onScroll, { passive: true });
     }
 
+    // Public nav burger
+    const pubNavEl = document.querySelector('.co-pubnav');
+    const burger = document.querySelector('[data-pubnav-toggle]');
+    if (pubNavEl && burger) {
+        burger.addEventListener('click', () => {
+            const open = pubNavEl.classList.toggle('is-open');
+            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        document.querySelectorAll('.nav-sheet a').forEach((a) => a.addEventListener('click', () => pubNavEl.classList.remove('is-open')));
+    }
+
     // Count-up numbers
     document.querySelectorAll('[data-count]').forEach((el) => {
         const target = Number(el.dataset.count) || 0;

@@ -10,7 +10,7 @@
 <body class="public-body d-flex flex-column min-vh-100">
 <header class="co-pubnav">
     <div class="container inner">
-        @include('partials.brand', ['size' => 40, 'tag' => 'Est. 2024', 'href' => route('public.home')])
+        @include('partials.brand', ['size' => 38, 'tag' => 'Est. 2026', 'href' => route('public.home')])
 
         <nav class="co-pill" aria-label="Main">
             <a href="{{ route('public.home') }}" class="{{ request()->routeIs('public.home') ? 'is-active' : '' }}">Home</a>
@@ -18,6 +18,15 @@
         </nav>
 
         <a class="btn-login-nav" href="{{ route('login') }}">Login <i class="bi bi-arrow-right"></i></a>
+
+        <button class="nav-burger" type="button" data-pubnav-toggle aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+    <div class="container">
+        <div class="nav-sheet">
+            <a href="{{ route('public.home') }}" class="{{ request()->routeIs('public.home') ? 'is-active' : '' }}"><i class="bi bi-house-heart"></i> Home <i class="bi bi-chevron-right ms-auto"></i></a>
+            <a href="{{ route('public.about') }}" class="{{ request()->routeIs('public.about') ? 'is-active' : '' }}"><i class="bi bi-person-hearts"></i> About <i class="bi bi-chevron-right ms-auto"></i></a>
+            <a href="{{ route('login') }}" class="is-login"><i class="bi bi-key-fill"></i> Login <i class="bi bi-arrow-right ms-auto"></i></a>
+        </div>
     </div>
 </header>
 
@@ -52,7 +61,7 @@
             <span>Made with <i class="bi bi-heart-fill" style="color:var(--co-coral)"></i> and Laravel</span>
         </div>
     </div>
-    <div class="big-word" aria-hidden="true">Caleb's Corner</div>
+    <div class="big-word" aria-hidden="true">Caleb's CO</div>
 </footer>
 </body>
 </html>

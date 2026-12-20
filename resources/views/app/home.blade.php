@@ -98,12 +98,7 @@
     <div class="card chat-card">
         <div id="messages" class="chat-stream">
             @forelse (($conversation?->messages ?? collect()) as $message)
-                <div class="{{ $message->role === 'user' ? 'ms-auto chat-bubble-user' : 'me-auto chat-bubble-assistant' }} p-3">
-                    <div>{{ $message->content }}</div>
-                    @if ($message->role === 'assistant' && $message->provider)
-                        <div class="small text-muted-cc mt-1" style="font-size: 0.72rem;">via {{ $message->provider }}</div>
-                    @endif
-                </div>
+                <div class="{{ $message->role === 'user' ? 'ms-auto chat-bubble-user' : 'me-auto chat-bubble-assistant' }} p-3"><div>{{ $message->content }}</div>@if ($message->role === 'assistant' && $message->provider)<div class="small text-muted-cc mt-1" style="font-size: 0.72rem;">via {{ $message->provider }}</div>@endif</div>
             @empty
                 <div id="empty-chat-hint" class="chat-intro">
                     @include('partials.logo', ['size' => 64])

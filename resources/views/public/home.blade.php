@@ -60,46 +60,51 @@
 
 <section class="pub-section">
     <div class="container">
-        <div class="mb-5 reveal">
+        <div class="mb-4 mb-md-5 reveal">
             <span class="eyebrow">What goes on in here</span>
             <h2 class="pub-h2 mt-2">A tour of <em>the corner</em></h2>
         </div>
-        <div class="row g-4">
-            <div class="col-md-6 col-lg-4 reveal">
-                <div class="bento-card is-butter">
-                    <span class="num-bg">01</span>
-                    <div><div class="big-ico"><i class="bi bi-code-slash"></i></div></div>
-                    <div><h3>Where code gets written</h3><p>Late-night Laravel, tidy databases and the occasional victory dance when the tests finally pass.</p></div>
+
+        <div class="bento">
+            <article class="bt bt-code reveal">
+                <span class="bt-num">01</span>
+                <div class="bt-art">
+                    <div class="win">
+                        <div class="win-bar"><i></i><i></i><i></i><span>corner.php</span></div>
+                        <div class="win-body">
+                            <p><b class="c1">&lt;?php</b></p>
+                            <p><b class="c2">function</b> <b class="c3">vibe</b>() {</p>
+                            <p class="ind"><b class="c2">return</b> <b class="c4">'good'</b>;</p>
+                            <p>}<span class="caret"></span></p>
+                        </div>
+                    </div>
                 </div>
-            </div>
-            <div class="col-md-6 col-lg-4 reveal" style="--d:100ms">
-                <div class="bento-card">
-                    <span class="num-bg">02</span>
-                    <div><div class="big-ico" style="background:var(--co-coral)"><i class="bi bi-palette-fill"></i></div></div>
-                    <div><h3>Where pixels get pushed</h3><p>Layouts, logos, magazine covers. If it can be nudged two pixels left, it will be.</p></div>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-4 reveal" style="--d:200ms">
-                <div class="bento-card is-blue">
-                    <span class="num-bg">03</span>
-                    <div><div class="big-ico"><i class="bi bi-rocket-takeoff-fill"></i></div></div>
-                    <div><h3>Where ideas ship</h3><p>Sketch on a napkin today, live link tomorrow. Small tools, big smiles.</p></div>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-6 reveal">
-                <div class="bento-card is-coral" style="min-height:220px">
-                    <span class="num-bg">04</span>
-                    <div><div class="big-ico"><i class="bi bi-shield-lock-fill"></i></div></div>
-                    <div><h3>The VIP back office</h3><p>There's a private room behind the login button. Only one person has the key, and it isn't you (sorry!).</p></div>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-6 reveal" style="--d:100ms">
-                <div class="bento-card" style="min-height:220px;background:var(--co-butter-soft)">
-                    <span class="num-bg">05</span>
-                    <div><div class="big-ico" style="background:var(--co-green)"><i class="bi bi-emoji-smile-fill"></i></div></div>
-                    <div><h3>Where good vibes live</h3><p>Friendly visitors welcome. Bring snacks, opinions about fonts, or both.</p></div>
-                </div>
-            </div>
+                <div><span class="bt-ico"><i class="bi bi-code-slash"></i></span><h3>Where code gets written</h3><p>Late-night PHP, tidy databases and the occasional victory dance when the tests finally pass.</p></div>
+            </article>
+
+            <article class="bt bt-design reveal" style="--d:80ms">
+                <span class="bt-num">02</span>
+                <div class="bt-art"><div class="swatches"><i style="--c:#ff5b3a"></i><i style="--c:#ffd65a"></i><i style="--c:#3e63dd"></i><i style="--c:#1f8a63"></i><i style="--c:#17150f"></i></div></div>
+                <div><span class="bt-ico"><i class="bi bi-palette-fill"></i></span><h3>Where pixels get pushed</h3><p>Layouts, logos, magazine covers. If it can be nudged two pixels left, it will be.</p></div>
+            </article>
+
+            <article class="bt bt-ship reveal">
+                <span class="bt-num">03</span>
+                <div class="bt-art"><div class="ship-bar"><span></span></div><div class="ship-meta"><b>Shipping...</b><em>99%</em></div></div>
+                <div><span class="bt-ico"><i class="bi bi-rocket-takeoff-fill"></i></span><h3>Where ideas ship</h3><p>Napkin sketch today, live link tomorrow.</p></div>
+            </article>
+
+            <article class="bt bt-vip reveal" style="--d:80ms">
+                <span class="bt-num">04</span>
+                <div class="bt-art"><div class="vip-badge"><i class="bi bi-shield-lock-fill"></i><span>VIP</span></div></div>
+                <div><span class="bt-ico"><i class="bi bi-door-closed-fill"></i></span><h3>The VIP back office</h3><p>One key, one owner. It isn't you (sorry!).</p></div>
+            </article>
+
+            <article class="bt bt-vibe reveal" style="--d:160ms">
+                <span class="bt-num">05</span>
+                <div class="bt-art"><div class="vibes"><span>snacks</span><span>fonts</span><span>jokes</span><span>coffee</span><span>memes</span></div></div>
+                <div><span class="bt-ico"><i class="bi bi-emoji-smile-fill"></i></span><h3>Where good vibes live</h3><p>Friendly visitors welcome. Bring snacks, opinions about fonts, or both.</p></div>
+            </article>
         </div>
     </div>
 </section>
@@ -107,9 +112,9 @@
 <section class="pub-section">
     <div class="container">
         <div class="row g-4 text-center">
-            <div class="col-6 col-md-3 reveal"><div class="big-fact"><div class="num"><span data-count="1">0</span></div><p>human, one corner, zero interns</p></div></div>
-            <div class="col-6 col-md-3 reveal" style="--d:80ms"><div class="big-fact"><div class="num"><span data-count="100">0</span>%</div><p>handcrafted, never copy-pasted</p></div></div>
-            <div class="col-6 col-md-3 reveal" style="--d:160ms"><div class="big-fact"><div class="num"><span data-count="24">0</span>/7</div><p>of thinking about the next feature</p></div></div>
+            <div class="col-6 col-md-3 reveal"><div class="big-fact"><div class="num"><span data-count="1">1</span></div><p>human, one corner, zero interns</p></div></div>
+            <div class="col-6 col-md-3 reveal" style="--d:80ms"><div class="big-fact"><div class="num"><span data-count="100">100</span>%</div><p>handcrafted, never copy-pasted</p></div></div>
+            <div class="col-6 col-md-3 reveal" style="--d:160ms"><div class="big-fact"><div class="num"><span data-count="24">24</span>/7</div><p>of thinking about the next feature</p></div></div>
             <div class="col-6 col-md-3 reveal" style="--d:240ms"><div class="big-fact"><div class="num"><span data-count="0">0</span></div><p>sign-ups required. Seriously.</p></div></div>
         </div>
     </div>

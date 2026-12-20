@@ -40,9 +40,11 @@
             <a class="back-link mb-3" href="{{ route('public.home') }}"><i class="bi bi-arrow-left"></i> Back to the front door</a>
 
             <div class="login-card {{ $errors->any() ? 'has-error' : '' }}">
-                @include('partials.logo', ['size' => 52])
-                <h1>Welcome back, boss.</h1>
-                <p class="text-muted-cc mb-4">VIP access only. Prove it's you.</p>
+                <div class="login-head">
+                    @include('partials.logo', ['size' => 56])
+                    <h1>Welcome back, boss.</h1>
+                    <p class="text-muted-cc mb-0">VIP access only. Prove it's you.</p>
+                </div>
 
                 @if ($errors->any())
                     <div class="bouncer" role="alert">

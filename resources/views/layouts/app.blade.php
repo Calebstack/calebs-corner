@@ -12,22 +12,22 @@
     $hasDashboard = \Illuminate\Support\Facades\Route::has('dashboard');
     $navItems = [];
     if ($hasDashboard) {
-        $navItems[] = ['dashboard', 'bi-grid-1x2-fill', 'Dashboard', request()->routeIs('dashboard')];
+        $navItems[] = ['dashboard', 'bi-grid-1x2-fill', 'Dashboard', request()->routeIs('dashboard'), 'coral'];
     }
-    $navItems[] = ['home', 'bi-stars', "Caleb's Assistant", request()->routeIs('home', 'chats.*')];
+    $navItems[] = ['home', 'bi-stars', "Caleb's Assistant", request()->routeIs('home', 'chats.*'), 'butter'];
     $navWork = [
-        ['emails.index', 'bi-envelope-paper', 'Emails', request()->routeIs('emails.*')],
-        ['leads.index', 'bi-geo-alt', 'Leads', request()->routeIs('leads.*')],
-        ['jobs.index', 'bi-briefcase', 'Jobs', request()->routeIs('jobs.*')],
-        ['files.index', 'bi-folder2-open', 'Files', request()->routeIs('files.*')],
+        ['emails.index', 'bi-envelope-paper', 'Emails', request()->routeIs('emails.*'), 'blue'],
+        ['leads.index', 'bi-geo-alt', 'Leads', request()->routeIs('leads.*'), 'coral'],
+        ['jobs.index', 'bi-briefcase', 'Jobs', request()->routeIs('jobs.*'), 'green'],
+        ['files.index', 'bi-folder2-open', 'Files', request()->routeIs('files.*'), 'butter'],
     ];
     $initial = strtoupper(substr($navActiveEmail->email ?? 'C', 0, 1));
 @endphp
 
 <div class="mobile-topbar">
     <button class="icon-btn" type="button" data-sidebar-toggle aria-label="Menu"><i class="bi bi-list fs-5"></i></button>
-    @include('partials.brand', ['size' => 32, 'tag' => 'Personal HQ', 'href' => $hasDashboard ? route('dashboard') : route('home')])
-    <span style="width:38px"></span>
+    <span class="topbar-title">{{ trim(explode('—', $title ?? "Caleb's Corner")[0]) }}</span>
+    <a class="topbar-logo" href="{{ $hasDashboard ? route('dashboard') : route('home') }}" aria-label="Caleb's Corner">@include('partials.logo', ['size' => 34])</a>
 </div>
 
 <div class="app-shell">
@@ -40,8 +40,8 @@
         <div>
             <div class="co-nav-label">Overview</div>
             <nav class="co-nav">
-                @foreach ($navItems as [$r, $icon, $label, $active])
-                    <a href="{{ route($r) }}" class="co-nav-item {{ $active ? 'is-active' : '' }}"><span class="ico"><i class="bi {{ $icon }}"></i></span>{{ $label }}</a>
+                @foreach ($navItems as [$r, $icon, $label, $active, $tone])
+                    <a href="{{ route($r) }}" class="co-nav-item tone-{{ $tone }} {{ $active ? 'is-active' : '' }}"><span class="ico"><i class="bi {{ $icon }}"></i></span>{{ $label }}</a>
                 @endforeach
             </nav>
         </div>
@@ -49,8 +49,8 @@
         <div>
             <div class="co-nav-label">Workspace</div>
             <nav class="co-nav">
-                @foreach ($navWork as [$r, $icon, $label, $active])
-                    <a href="{{ route($r) }}" class="co-nav-item {{ $active ? 'is-active' : '' }}"><span class="ico"><i class="bi {{ $icon }}"></i></span>{{ $label }}</a>
+                @foreach ($navWork as [$r, $icon, $label, $active, $tone])
+                    <a href="{{ route($r) }}" class="co-nav-item tone-{{ $tone }} {{ $active ? 'is-active' : '' }}"><span class="ico"><i class="bi {{ $icon }}"></i></span>{{ $label }}</a>
                 @endforeach
             </nav>
         </div>
@@ -58,7 +58,7 @@
         <div>
             <div class="co-nav-label">Account</div>
             <nav class="co-nav">
-                <a href="{{ route('settings.index') }}" class="co-nav-item {{ request()->routeIs('settings.*') ? 'is-active' : '' }}"><span class="ico"><i class="bi bi-sliders2"></i></span>Settings</a>
+                <a href="{{ route('settings.index') }}" class="co-nav-item tone-ink {{ request()->routeIs('settings.*') ? 'is-active' : '' }}"><span class="ico"><i class="bi bi-sliders2"></i></span>Settings</a>
             </nav>
         </div>
 
@@ -67,7 +67,7 @@
         <div class="co-sidebar-foot">
             <div class="dropdown dropup">
                 <button class="co-account" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="co-avatar is-coral"><i class="bi bi-google" style="font-size:.8rem"></i></span>
+                    <span class="co-avatar is-coral"><i class="bi bi-google"></i></span>
                     <span class="co-account-text">
                         <small>Gmail account</small>
                         <span>{{ $navActiveEmail ? $navActiveEmail->email : 'No Gmail connected' }}</span>
