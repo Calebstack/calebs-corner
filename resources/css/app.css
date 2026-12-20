@@ -95,6 +95,7 @@
 html {
     scroll-behavior: smooth;
     color-scheme: light;
+    overflow-x: clip;
 }
 
 body {
@@ -1468,21 +1469,14 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 .public-body {
     background: var(--co-cream);
-    overflow-x: clip;
-    padding-top: 74px;
+    overflow-x: hidden;
 }
 
 .co-pubnav {
-    position: fixed;
+    position: sticky;
     top: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    z-index: 1030;
+    z-index: 60;
     padding: 0.85rem 0;
-    background: rgba(251, 248, 242, 0.92);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     transition: background var(--co-t), box-shadow var(--co-t), padding var(--co-t);
 }
 
@@ -2259,7 +2253,7 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 html { scroll-behavior: smooth; }
 
-/* ---- Public navbar is fixed, so clip horizontal overflow without breaking sticky/fixed ---- */
+/* ---- Sticky fix (overflow hidden on body breaks position: sticky) ---- */
 .public-body { overflow-x: clip; }
 
 /* ---- Buttons & icons polish ---- */
@@ -2428,7 +2422,6 @@ html { scroll-behavior: smooth; }
    Responsive: scale everything down ≤ 991px
    ========================================================================== */
 @media (max-width: 991.98px) {
-    .public-body { padding-top: 66px; }
     html { font-size: 14.5px; }
     .workspace { padding: 0.9rem 0.85rem 2rem; }
     .page-head { margin-bottom: 1.1rem; gap: 0.6rem; }
@@ -2454,10 +2447,10 @@ html { scroll-behavior: smooth; }
     .co-nav-item { font-size: 0.9rem; }
 
     /* public */
-    .co-pubnav { background: rgba(251, 248, 242, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--co-line); padding: 0.5rem 0; }
-    .co-pubnav .inner { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .co-pubnav { background: rgba(251, 248, 242, 0.92); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--co-line); padding: 0.5rem 0; }
+    .co-pubnav .inner { display: flex; justify-content: space-between; }
     .co-pubnav .co-pill, .co-pubnav .btn-login-nav { display: none; }
-    .nav-burger { display: inline-flex !important; flex-shrink: 0; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; padding: 0 11px; border-radius: 14px; border: 2px solid var(--co-ink); background: var(--co-paper); box-shadow: 3px 3px 0 var(--co-ink); cursor: pointer; transition: all var(--co-t); }
+    .nav-burger { display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; padding: 0 11px; border-radius: 14px; border: 2px solid var(--co-ink); background: var(--co-paper); box-shadow: 3px 3px 0 var(--co-ink); transition: all var(--co-t); }
     .nav-burger span { display: block; height: 2.5px; border-radius: 2px; background: var(--co-ink); transition: transform 0.3s var(--co-ease), opacity 0.2s; }
     .co-pubnav.is-open .nav-burger { background: var(--co-coral); box-shadow: 1px 1px 0 var(--co-ink); transform: translate(2px, 2px); }
     .co-pubnav.is-open .nav-burger span { background: #fff; }
