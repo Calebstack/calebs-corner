@@ -13,7 +13,7 @@
         ['2024', 'bi-mortarboard-fill', 'B.Sc. Computer Science', "Redeemer's University. Four years, many all-nighters, one very happy graduate."],
         ['Cert', 'bi-patch-check-fill', 'Software Development Certificate', 'Moat Academy. The place where PHP got serious.'],
         ['Remote', 'bi-globe-europe-africa', 'UI Designer at HOPn', 'Pushing pixels for a team in Germany, all from a laptop in Nigeria.'],
-        ['Lagos', 'bi-flag-fill', 'NYSC at Powersoft Integrated Solutions', 'Served the nation, shipped real software, survived Lagos traffic.'],
+        ['Lagos', 'bi-flag-fill', 'NYSC at Powersoft Integrated Solutions Ltd', 'Served the nation, shipped real software, survived Lagos traffic.'],
         ['Now', 'bi-lightning-charge-fill', 'Freelancing', 'Apparently nobody wants to employ this guy, so he employs himself. Business is booming (he says).'],
     ];
     $fun = [
