@@ -505,19 +505,42 @@ a:hover > .co-logo,
 }
 
 .co-brand-name {
+    position: relative;
     display: block;
     font-family: var(--font-brand);
     font-size: .86rem;
     font-weight: 400;
-    letter-spacing: .11em;
+    letter-spacing: .095em;
     line-height: 1;
     text-transform: uppercase;
     color: var(--co-ink);
-    background: linear-gradient(105deg, var(--co-ink) 0%, #3d3a32 42%, var(--co-coral) 78%, var(--co-ink) 100%);
-    background-size: 180% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 5px rgba(255,91,58,.16));
+}
+
+.co-brand-name::before,
+.co-brand-name::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.co-brand-name::before {
+    color: rgba(62,99,221,.72);
+    transform: translate(-1px, 1px);
+    clip-path: inset(62% 0 18% 0);
+}
+
+.co-brand-name::after {
+    color: var(--co-coral);
+    transform: translate(1px,-1px);
+    clip-path: inset(18% 0 68% 0);
+    opacity: .72;
+}
+
+.co-brand-name::selection {
+    background: var(--co-coral);
+    color: #fff;
 }
 
 .co-brand-text small {
@@ -2037,6 +2060,7 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 }
 
 .footer-brand-name {
+    position: relative;
     font-family: var(--font-brand);
     font-size: clamp(1.02rem, 2.05vw, 1.42rem);
     font-weight: 400;
@@ -2050,6 +2074,17 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
     background-clip: text;
     -webkit-text-fill-color: transparent;
     filter: drop-shadow(0 7px 10px rgba(0,0,0,.45));
+}
+
+.footer-brand-name::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 12%;
+    bottom: -7px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--co-coral) 0 20%, rgba(255,255,255,.18) 20% 78%, transparent 78%);
+    box-shadow: 24px 3px 0 -0.25px rgba(62,99,221,.8);
 }
 
 .footer-brand-location {
