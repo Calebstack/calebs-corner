@@ -1469,13 +1469,14 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 .public-body {
     background: var(--co-cream);
     overflow-x: hidden;
+    padding-top: 65px;
 }
 
 .co-pubnav {
-    position: sticky;
+    position: fixed;
     top: 0;
-    inset-inline: 0;
-    align-self: start;
+    left: 0;
+    right: 0;
     width: 100%;
     z-index: 60;
     padding: 0.85rem 0;
@@ -2242,7 +2243,7 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 html { scroll-behavior: smooth; }
 
-/* ---- Sticky fix (overflow hidden on body breaks position: sticky) ---- */
+/* ---- Public navbar is fixed, so keep the page content below it ---- */
 .public-body { overflow-x: visible; }
 
 /* ---- Buttons & icons polish ---- */
@@ -2411,6 +2412,7 @@ html { scroll-behavior: smooth; }
    Responsive: scale everything down ≤ 991px
    ========================================================================== */
 @media (max-width: 991.98px) {
+    .public-body { padding-top: 60px; }
     html { font-size: 14.5px; }
     .workspace { padding: 0.9rem 0.85rem 2rem; }
     .page-head { margin-bottom: 1.1rem; gap: 0.6rem; }
