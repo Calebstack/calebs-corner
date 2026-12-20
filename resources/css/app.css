@@ -48,7 +48,7 @@
     --font-body: "Instrument Sans", "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --font-nav: "Space Grotesk", "Bricolage Grotesque", system-ui, sans-serif;
-    --font-brand: "Tektur", "Orbitron", "Unbounded", "Space Grotesk", system-ui, sans-serif;
+    --font-brand: "Michroma", "Orbitron", "Unbounded", "Space Grotesk", system-ui, sans-serif;
 
     --co-sidebar-w: 280px;
 
@@ -501,26 +501,23 @@ a:hover > .co-logo,
 .co-brand-text {
     display: flex;
     flex-direction: column;
-    perspective: 300px;
+    gap: .08rem;
 }
 
 .co-brand-name {
     display: block;
     font-family: var(--font-brand);
-    font-size: 1.02rem;
-    font-weight: 800;
-    letter-spacing: .025em;
-    line-height: .92;
+    font-size: .86rem;
+    font-weight: 400;
+    letter-spacing: .11em;
+    line-height: 1;
     text-transform: uppercase;
-    transform: skewY(-2deg) rotateX(8deg);
-    transform-origin: left center;
     color: var(--co-ink);
-    -webkit-text-stroke: .35px currentColor;
-    text-shadow:
-        1px 1px 0 var(--co-coral),
-        2px 2px 0 #c53e24,
-        3px 3px 0 #712919,
-        4px 4px 0 rgba(23,21,15,.32);
+    background: linear-gradient(105deg, var(--co-ink) 0%, #3d3a32 42%, var(--co-coral) 78%, var(--co-ink) 100%);
+    background-size: 180% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
 }
 
 .co-brand-text small {
@@ -2041,21 +2038,18 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 .footer-brand-name {
     font-family: var(--font-brand);
-    font-size: clamp(1.22rem, 2.35vw, 1.62rem);
-    font-weight: 800;
-    letter-spacing: .045em;
-    line-height: .92;
+    font-size: clamp(1.02rem, 2.05vw, 1.42rem);
+    font-weight: 400;
+    letter-spacing: .105em;
+    line-height: 1;
     text-transform: uppercase;
-    transform: skewY(-3deg) perspective(300px) rotateX(10deg);
-    transform-origin: left center;
-    color: #fff5e8;
-    -webkit-text-stroke: .45px rgba(255,255,255,.85);
-    text-shadow:
-        1px 1px 0 #ff8166,
-        2px 2px 0 var(--co-coral),
-        3px 3px 0 #bc3925,
-        4px 4px 0 #732419,
-        6px 6px 12px rgba(0,0,0,.48);
+    color: #f7f3ea;
+    background: linear-gradient(105deg, #fff 0%, #aaa79f 28%, #fff 48%, var(--co-coral) 72%, #fff 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 7px 10px rgba(0,0,0,.45));
 }
 
 .footer-brand-location {
