@@ -47,13 +47,16 @@
                 </div>
                 <p class="muted mb-0" style="max-width:44ch">Come say hi. The door's open, but the back office is VIP only.</p>
             </div>
-            <div class="col-lg-6 d-flex flex-wrap gap-2 justify-content-lg-end">
-                <a class="social-icon-link" href="{{ config('links.linkedin') }}" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><i class="bi bi-linkedin"></i></a>
-                <a class="social-icon-link" href="{{ config('links.whatsapp') }}" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
-                <a class="social-icon-link" href="{{ config('links.github') }}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><i class="bi bi-github"></i></a>
-                <a class="social-icon-link" href="{{ config('links.gmail') }}" aria-label="Gmail" title="Gmail"><i class="bi bi-envelope"></i></a>
-                <a class="social-icon-link" href="{{ config('links.portfolio') }}" target="_blank" rel="noopener" aria-label="Personal Portfolio" title="Personal Portfolio"><i class="bi bi-person-badge"></i></a>
-                <a class="social-icon-link" href="{{ config('links.freelance') }}" target="_blank" rel="noopener" aria-label="Freelance Portfolio" title="Freelance Portfolio"><i class="bi bi-briefcase"></i></a>
+            <div class="col-lg-6 d-flex align-items-lg-end flex-column">
+                <div class="footer-social-label">Find me online</div>
+                <div class="footer-social-links">
+                    <a class="social-icon-link" href="{{ config('links.linkedin') }}" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><i class="bi bi-linkedin"></i></a>
+                    <a class="social-icon-link" href="{{ config('links.whatsapp') }}" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+                    <a class="social-icon-link" href="{{ config('links.github') }}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><i class="bi bi-github"></i></a>
+                    <a class="social-icon-link" href="{{ config('links.gmail') }}" aria-label="Gmail" title="Gmail"><i class="bi bi-envelope"></i></a>
+                    <a class="social-icon-link" href="{{ config('links.portfolio') }}" target="_blank" rel="noopener" aria-label="Personal Portfolio" title="Personal Portfolio"><i class="bi bi-person-badge"></i></a>
+                    <a class="social-icon-link" href="{{ config('links.freelance') }}" target="_blank" rel="noopener" aria-label="Freelance Portfolio" title="Freelance Portfolio"><i class="bi bi-briefcase"></i></a>
+                </div>
             </div>
         </div>
         <div class="d-flex flex-wrap justify-content-between gap-2 py-3 small muted" style="border-top:1px solid rgba(255,255,255,.12)">

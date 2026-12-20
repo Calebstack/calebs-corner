@@ -1988,6 +1988,21 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 .co-footer a { color: inherit; }
 .co-footer .muted { color: rgba(251, 248, 242, 0.6); }
 
+.footer-social-label {
+    margin-bottom: 0.65rem;
+    color: rgba(251, 248, 242, 0.68);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.footer-social-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
 .social-icon-link {
     width: 46px;
     height: 46px;
@@ -2503,6 +2518,7 @@ html { scroll-behavior: smooth; }
     /* footer */
     .co-footer { margin-top: 4.5rem; }
     .co-footer .big-word { font-size: 17.5vw; letter-spacing: -0.06em; }
+    .footer-social-links { justify-content: flex-start; }
     .social-icon-link { width: 42px; height: 42px; border-radius: 13px; font-size: 1rem; }
 
     /* login: everything on one screen */
