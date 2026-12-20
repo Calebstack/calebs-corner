@@ -47,7 +47,7 @@
                         <div class="footer-brand-location"><span></span> Built in my bedroom</div>
                     </div>
                 </div>
-                <p class="footer-intro">Most times I try things and they don't work. Sometimes they do.</p>
+                <p class="footer-intro">Most times I try shit and they dont work, few times they do.</p>
             </div>
             <div class="footer-connect">
                 <div class="footer-social-panel">
