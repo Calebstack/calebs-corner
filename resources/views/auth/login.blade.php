@@ -14,7 +14,7 @@
 
         <a class="co-brand" href="{{ route('public.home') }}" style="color:var(--co-cream)">
             @include('partials.logo', ['size' => 44])
-            <span class="co-brand-text">Caleb's Corner<small style="color:rgba(251,248,242,.55)">Staff entrance</small></span>
+            <span class="co-brand-text"><span class="co-brand-name">Caleb's Corner</span><small style="color:rgba(251,248,242,.55)">Staff entrance</small></span>
         </a>
 
         <div>

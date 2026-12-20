@@ -48,7 +48,7 @@
     --font-body: "Instrument Sans", "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --font-nav: "Space Grotesk", "Bricolage Grotesque", system-ui, sans-serif;
-    --font-brand: "Orbitron", "Unbounded", "Space Grotesk", system-ui, sans-serif;
+    --font-brand: "Tektur", "Orbitron", "Unbounded", "Space Grotesk", system-ui, sans-serif;
 
     --co-sidebar-w: 280px;
 
@@ -499,13 +499,28 @@ a:hover > .co-logo,
 }
 
 .co-brand-text {
+    display: flex;
+    flex-direction: column;
+    perspective: 300px;
+}
+
+.co-brand-name {
+    display: block;
     font-family: var(--font-brand);
-    font-weight: 700;
-    font-size: 1.08rem;
-    letter-spacing: .08em;
-    line-height: 1.08;
+    font-size: 1.02rem;
+    font-weight: 800;
+    letter-spacing: .025em;
+    line-height: .92;
     text-transform: uppercase;
-    text-shadow: 0 0 8px rgba(255, 91, 58, .38), 2px 2px 0 rgba(255, 91, 58, .18);
+    transform: skewY(-2deg) rotateX(8deg);
+    transform-origin: left center;
+    color: var(--co-ink);
+    -webkit-text-stroke: .35px currentColor;
+    text-shadow:
+        1px 1px 0 var(--co-coral),
+        2px 2px 0 #c53e24,
+        3px 3px 0 #712919,
+        4px 4px 0 rgba(23,21,15,.32);
 }
 
 .co-brand-text small {
@@ -2026,13 +2041,21 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 .footer-brand-name {
     font-family: var(--font-brand);
-    font-size: clamp(1.28rem, 2.5vw, 1.72rem);
+    font-size: clamp(1.22rem, 2.35vw, 1.62rem);
     font-weight: 800;
-    letter-spacing: .095em;
-    line-height: 1;
+    letter-spacing: .045em;
+    line-height: .92;
     text-transform: uppercase;
-    color: var(--co-cream);
-    text-shadow: 0 0 14px rgba(255, 91, 58, .5), 2px 2px 0 rgba(255, 91, 58, .9);
+    transform: skewY(-3deg) perspective(300px) rotateX(10deg);
+    transform-origin: left center;
+    color: #fff5e8;
+    -webkit-text-stroke: .45px rgba(255,255,255,.85);
+    text-shadow:
+        1px 1px 0 #ff8166,
+        2px 2px 0 var(--co-coral),
+        3px 3px 0 #bc3925,
+        4px 4px 0 #732419,
+        6px 6px 12px rgba(0,0,0,.48);
 }
 
 .footer-brand-location {
