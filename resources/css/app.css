@@ -1973,10 +1973,12 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
     font-size: clamp(5rem, 19vw, 17rem);
     line-height: 0.8;
     letter-spacing: -0.07em;
+    text-align: center;
     color: transparent;
     -webkit-text-stroke: 1.5px rgba(251, 248, 242, 0.16);
     white-space: nowrap;
-    margin: 0 0 -0.12em -0.03em;
+    width: 100%;
+    margin: 0 0 -0.12em;
     user-select: none;
     transition: -webkit-text-stroke-color var(--co-t);
 }
