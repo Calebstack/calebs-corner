@@ -48,7 +48,7 @@
     --font-body: "Instrument Sans", "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --font-nav: "Space Grotesk", "Bricolage Grotesque", system-ui, sans-serif;
-    --font-brand: "Black Ops One", "Unbounded", "Bricolage Grotesque", system-ui, sans-serif;
+    --font-brand: "Orbitron", "Unbounded", "Space Grotesk", system-ui, sans-serif;
 
     --co-sidebar-w: 280px;
 
@@ -500,11 +500,12 @@ a:hover > .co-logo,
 
 .co-brand-text {
     font-family: var(--font-brand);
-    font-weight: 400;
+    font-weight: 700;
     font-size: 1.08rem;
-    letter-spacing: .01em;
-    line-height: 1;
-    text-shadow: 2px 2px 0 var(--co-coral-soft), 3px 3px 0 var(--co-coral);
+    letter-spacing: .08em;
+    line-height: 1.08;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px rgba(255, 91, 58, .38), 2px 2px 0 rgba(255, 91, 58, .18);
 }
 
 .co-brand-text small {
@@ -2025,12 +2026,13 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 .footer-brand-name {
     font-family: var(--font-brand);
-    font-size: clamp(1.38rem, 2.7vw, 1.9rem);
-    font-weight: 400;
-    letter-spacing: .015em;
-    line-height: .95;
+    font-size: clamp(1.28rem, 2.5vw, 1.72rem);
+    font-weight: 800;
+    letter-spacing: .095em;
+    line-height: 1;
+    text-transform: uppercase;
     color: var(--co-cream);
-    text-shadow: 2px 2px 0 rgba(255, 91, 58, .95), 4px 4px 0 rgba(255, 91, 58, .25);
+    text-shadow: 0 0 14px rgba(255, 91, 58, .5), 2px 2px 0 rgba(255, 91, 58, .9);
 }
 
 .footer-brand-location {
