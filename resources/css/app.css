@@ -2456,12 +2456,14 @@ html { scroll-behavior: smooth; }
 .icon-btn:hover { transform: translateY(-2px) rotate(-4deg); }
 
 /* ---- Sidebar: white, tinted icons, no squash ---- */
-.co-sidebar { background: var(--co-paper); gap: 0.85rem; }
-.co-sidebar > * { flex-shrink: 0; }
-.co-sidebar .co-sidebar-foot { margin-top: auto; }
-.co-nav { gap: 0.2rem; }
-.co-nav-item { padding: 0.42rem 0.55rem; border: 1px solid transparent; }
-.co-nav-item .ico { border: 0; background: var(--tone-bg, var(--co-sand)); color: var(--tone-fg, var(--co-ink)); font-size: 0.95rem; }
+.co-sidebar { background: var(--co-paper); padding: 0.9rem 0.85rem 0.85rem; gap: 0.55rem; }
+.co-sidebar > * { flex-shrink: 0; min-width: 0; }
+.co-sidebar .co-side-section { gap: 0.35rem; }
+.co-sidebar .co-sidebar-foot { margin-top: auto; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding-top: 0.65rem; }
+.co-sidebar .co-sidebar-foot > * { min-width: 0; }
+.co-nav { gap: 0.15rem; }
+.co-nav-item { padding: 0.34rem 0.5rem; border: 1px solid transparent; font-size: 0.87rem; gap: 0.6rem; }
+.co-nav-item .ico { width: 28px; height: 28px; border-radius: 8px; border: 0; background: var(--tone-bg, var(--co-sand)); color: var(--tone-fg, var(--co-ink)); font-size: 0.88rem; }
 .co-nav-item.tone-coral { --tone-bg: var(--co-coral-soft); --tone-fg: var(--co-coral-ink); }
 .co-nav-item.tone-butter { --tone-bg: var(--co-butter-soft); --tone-fg: #9a6b00; }
 .co-nav-item.tone-blue { --tone-bg: var(--co-blue-soft); --tone-fg: var(--co-blue); }
@@ -2472,16 +2474,16 @@ html { scroll-behavior: smooth; }
 .co-nav-item.is-active { background: var(--co-ink); color: var(--co-cream); border-color: var(--co-ink); }
 .co-nav-item.is-active .ico { background: var(--co-coral); color: #fff; }
 .co-nav-item.is-active:hover { background: var(--co-ink); color: var(--co-cream); }
-.co-nav-label { padding-left: 0.6rem; }
+.co-nav-label { padding-left: 0.55rem; margin: 0.15rem 0 0.25rem; }
 
-.co-account { padding: 0.55rem 0.65rem; min-height: 54px; background: var(--co-cream); }
+.co-account { padding: 0.45rem 0.6rem; min-height: 46px; background: var(--co-cream); }
 .co-account:hover { border-color: var(--co-ink); background: var(--co-paper); transform: translateY(-1px); }
-.co-account .co-avatar { flex: none; width: 32px; height: 32px; }
+.co-account .co-avatar { flex: none; width: 30px; height: 30px; }
 .co-account-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 0.15rem; line-height: 1.1; overflow: hidden; }
 .co-account-text small { display: block; font-size: 0.58rem; }
-.co-account-text span { display: block; font-size: 0.82rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-account-text span { display: block; font-size: 0.8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .co-sidebar-foot .dropdown-menu { min-width: 100%; }
-.co-logout { padding: 0.6rem; min-height: 40px; border: 1px solid var(--co-line); background: var(--co-cream); color: var(--co-ink-2); line-height: 1; }
+.co-logout { padding: 0.48rem 0.6rem; min-height: 36px; font-size: 0.84rem; border: 1px solid var(--co-line); background: var(--co-cream); color: var(--co-ink-2); line-height: 1; }
 .co-logout:hover { transform: none; background: var(--co-red); color: #fff; border-color: var(--co-red); }
 .co-logout i { transition: transform var(--co-t); }
 .co-logout:hover i { transform: translateX(3px); }

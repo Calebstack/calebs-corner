@@ -14,7 +14,11 @@ class AssistantController extends Controller
 {
     public function index(Request $request)
     {
-        return $this->renderWorkspace($request, $request->user()->conversations()->latest()->first());
+        $conversation = $request->boolean('new')
+            ? null
+            : $request->user()->conversations()->latest('updated_at')->first();
+
+        return $this->renderWorkspace($request, $conversation);
     }
 
     public function show(Request $request, Conversation $conversation)
