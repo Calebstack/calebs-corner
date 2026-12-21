@@ -9,6 +9,7 @@ use App\Models\Reminder;
 use App\Services\AiRouter;
 use App\Services\AssistantActionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AssistantController extends Controller
 {
@@ -32,8 +33,12 @@ class AssistantController extends Controller
     {
         $validated = $request->validate([
             'conversation_id' => ['nullable', 'integer'],
-            'message' => ['required', 'string', 'max:12000'],
+            'message' => ['nullable', 'string', 'max:12000', 'required_without:attachments'],
+            'attachments' => ['nullable', 'array', 'max:5'],
+            'attachments.*' => ['file', 'max:10240', 'mimes:jpg,jpeg,png,webp,gif,txt,csv,md,json'],
         ]);
+
+        $userText = trim((string) ($validated['message'] ?? ''));
 
         $conversation = ! empty($validated['conversation_id'])
             ? Conversation::where('id', $validated['conversation_id'])
@@ -41,26 +46,78 @@ class AssistantController extends Controller
                 ->first()
             : null;
 
+        $isNewConversation = ! $conversation;
         if (! $conversation) {
+            $fallbackTitle = $userText !== '' ? (string) str($userText)->limit(40) : 'Image / File Chat';
             $conversation = $request->user()->conversations()->create([
-                'title' => (string) str($validated['message'])->limit(48),
+                'title' => $fallbackTitle,
             ]);
         }
 
-        Message::create([
+        $savedAttachments = [];
+        $currentImages = [];
+        $textFileContext = '';
+
+        foreach ($request->file('attachments', []) as $uploaded) {
+            $storedPath = Storage::disk('local')->putFile('chat-attachments', $uploaded);
+            $filename = basename($storedPath);
+            $mime = (string) ($uploaded->getMimeType() ?: 'application/octet-stream');
+            $isImage = str_starts_with($mime, 'image/');
+
+            $savedAttachments[] = [
+                'name' => $uploaded->getClientOriginalName(),
+                'mime' => $mime,
+                'file' => $filename,
+                'is_image' => $isImage,
+                'url' => route('assistant.attachment', $filename),
+            ];
+
+            if ($isImage) {
+                $rawBytes = Storage::disk('local')->get($storedPath);
+                if ($rawBytes !== null) {
+                    $currentImages[] = [
+                        'mime_type' => $mime,
+                        'data' => base64_encode($rawBytes),
+                    ];
+                }
+            } else {
+                $rawText = (string) Storage::disk('local')->get($storedPath);
+                if (trim($rawText) !== '') {
+                    $snippet = mb_substr(trim($rawText), 0, 10000);
+                    $textFileContext .= "\n\n[Attached file: {$uploaded->getClientOriginalName()}]\n{$snippet}";
+                }
+            }
+        }
+
+        $displayMessage = $userText !== '' ? $userText : 'Please inspect the attached file(s).';
+
+        $userMessage = Message::create([
             'conversation_id' => $conversation->id,
             'role' => 'user',
-            'content' => $validated['message'],
+            'content' => $displayMessage,
+            'meta' => $savedAttachments !== [] ? ['attachments' => $savedAttachments] : null,
         ]);
 
         // Always send the full saved conversation history so switching providers loses no context
         $savedMessages = $conversation->messages()
             ->orderBy('id')
             ->get()
-            ->map(fn (Message $m) => [
-                'role' => in_array($m->role, ['user', 'assistant', 'system'], true) ? $m->role : 'user',
-                'content' => $m->content,
-            ])
+            ->map(function (Message $m) use ($userMessage, $currentImages, $textFileContext) {
+                $entry = [
+                    'role' => in_array($m->role, ['user', 'assistant', 'system'], true) ? $m->role : 'user',
+                    'content' => $m->content,
+                ];
+                if ($m->id === $userMessage->id) {
+                    if ($textFileContext !== '') {
+                        $entry['content'] .= $textFileContext;
+                    }
+                    if ($currentImages !== []) {
+                        $entry['images'] = $currentImages;
+                    }
+                }
+
+                return $entry;
+            })
             ->values()
             ->all();
 
@@ -69,7 +126,7 @@ class AssistantController extends Controller
             $savedMessages
         );
 
-        $result = $router->chat($history);
+        $result = $router->chat($history, ['requires_vision' => $currentImages !== []]);
         $rawReply = $result['text'] !== '' ? $result['text'] : ($result['error'] ?? 'The assistant is unavailable.');
 
         $parsed = $actions->parseReply($rawReply);
@@ -94,15 +151,27 @@ class AssistantController extends Controller
             'meta' => $meta !== [] ? $meta : null,
         ]);
 
+        if ($isNewConversation && $result['provider'] !== null) {
+            $summaryResult = $router->chat([
+                ['role' => 'system', 'content' => 'Summarize the user request into a short, clear 3 to 5 word chat title. Return ONLY the title text, with no quotes or trailing punctuation.'],
+                ['role' => 'user', 'content' => "User: {$displayMessage}\nAssistant: ".mb_substr($reply, 0, 300)],
+            ]);
+            $aiTitle = trim((string) preg_replace('/^["\']|["\']$/', '', trim($summaryResult['text'] ?? '')));
+            if ($aiTitle !== '') {
+                $conversation->update(['title' => (string) str($aiTitle)->limit(48, '')]);
+            }
+        }
+
         $conversation->touch();
 
         return response()->json([
             'conversation_id' => $conversation->id,
-            'conversation_title' => $conversation->title,
+            'conversation_title' => $conversation->fresh()->title,
             'reply' => $reply,
             'provider' => $result['provider'],
             'error' => $result['error'] ?? null,
             'message_id' => $message->id,
+            'attachments' => $savedAttachments,
             'pending_action' => $pendingAction ? [
                 'id' => $pendingAction->id,
                 'type' => $pendingAction->type,
@@ -112,6 +181,15 @@ class AssistantController extends Controller
                 'reject_url' => route('pending-actions.reject', $pendingAction),
             ] : null,
         ]);
+    }
+
+    public function attachment(string $file)
+    {
+        $safe = basename($file);
+        $path = "chat-attachments/{$safe}";
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path);
     }
 
     public function update(Request $request, Conversation $conversation)

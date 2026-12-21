@@ -10,6 +10,7 @@ use App\Http\Controllers\JobsController;
 use App\Http\Controllers\LeadsController;
 use App\Http\Controllers\PendingActionController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\VoiceController;
 use Illuminate\Support\Facades\Route;
 
 // Public read-only landing site
@@ -32,6 +33,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/home', [AssistantController::class, 'index'])->name('home');
     Route::post('/assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:20,1')->name('assistant.messages');
+    Route::get('/assistant/attachments/{file}', [AssistantController::class, 'attachment'])->where('file', '[A-Za-z0-9._-]+')->name('assistant.attachment');
+    Route::post('/voice/transcribe', [VoiceController::class, 'transcribe'])->middleware('throttle:30,1')->name('voice.transcribe');
     Route::get('/chats/{conversation}', [AssistantController::class, 'show'])->name('chats.show');
     Route::patch('/chats/{conversation}', [AssistantController::class, 'update'])->name('chats.update');
     Route::delete('/chats/{conversation}', [AssistantController::class, 'destroy'])->name('chats.destroy');

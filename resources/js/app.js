@@ -42,60 +42,217 @@ window.addEventListener('DOMContentLoaded', () => {
         window.showToast(el.dataset.flashToast, el.dataset.flashVariant || 'success');
     });
 
-    // Voice controls (feature-detected, hidden if unsupported)
+    // Voice controls (Whisper via MediaRecorder -> /voice/transcribe, with Web Speech API fallback)
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const micBtn = document.querySelector('[data-voice-mic]');
-    const messageInput = document.querySelector('#assistant-form [name=message]');
+    const canMediaRecord = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+    const activeVoiceControllers = new Set();
 
-    if (micBtn) {
-        if (!SpeechRecognition) {
+    function resolveVoiceTarget(btn) {
+        if (btn.dataset.voiceTarget) {
+            return document.querySelector(btn.dataset.voiceTarget);
+        }
+        return btn.closest('form')?.querySelector('textarea, input[type="text"], input:not([type])')
+            || document.querySelector('#assistant-form [name=message]');
+    }
+
+    function pickAudioMimeType() {
+        const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+        return candidates.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    }
+
+    function bindVoiceButton(micBtn) {
+        if (!micBtn || micBtn.dataset.voiceBound === '1') return;
+        micBtn.dataset.voiceBound = '1';
+
+        if (!canMediaRecord && !SpeechRecognition) {
             micBtn.setAttribute('hidden', '');
-        } else {
-            let recognition = null;
-            let listening = false;
-            let baseText = '';
+            return;
+        }
 
-            micBtn.addEventListener('click', () => {
-                if (!messageInput) return;
+        const origHtml = micBtn.innerHTML;
+        let state = 'idle'; // 'idle' | 'recording' | 'transcribing'
+        let mediaRecorder = null;
+        let mediaStream = null;
+        let chunks = [];
+        let cancelled = false;
+        let recognition = null;
+        let speechBase = '';
 
-                if (listening && recognition) {
-                    recognition.stop();
+        const setIdle = () => {
+            state = 'idle';
+            micBtn.disabled = false;
+            micBtn.classList.remove('is-listening');
+            micBtn.innerHTML = origHtml;
+            micBtn.title = 'Speak';
+        };
+
+        const stopStream = () => {
+            mediaStream?.getTracks().forEach((t) => t.stop());
+            mediaStream = null;
+        };
+
+        const controller = {
+            target: () => resolveVoiceTarget(micBtn),
+            cancel: () => {
+                cancelled = true;
+                speechBase = '';
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    mediaRecorder.stop();
+                }
+                stopStream();
+                if (recognition) {
+                    try { recognition.abort(); } catch (_) {}
+                    recognition = null;
+                }
+                setIdle();
+            },
+        };
+        activeVoiceControllers.add(controller);
+
+        micBtn.addEventListener('click', async () => {
+            const target = resolveVoiceTarget(micBtn);
+            if (!target || state === 'transcribing') return;
+
+            if (canMediaRecord) {
+                if (state === 'recording' && mediaRecorder) {
+                    cancelled = false;
+                    state = 'transcribing';
+                    micBtn.disabled = true;
+                    micBtn.classList.remove('is-listening');
+                    micBtn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+                    micBtn.title = 'Transcribing…';
+                    mediaRecorder.stop();
                     return;
                 }
 
-                recognition = new SpeechRecognition();
-                recognition.continuous = true;
-                recognition.interimResults = true;
-                baseText = messageInput.value ? `${messageInput.value.trim()} ` : '';
+                try {
+                    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    const mimeType = pickAudioMimeType();
+                    chunks = [];
+                    cancelled = false;
+                    mediaRecorder = mimeType ? new MediaRecorder(mediaStream, { mimeType }) : new MediaRecorder(mediaStream);
 
-                recognition.onstart = () => {
-                    listening = true;
+                    mediaRecorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) chunks.push(e.data);
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        stopStream();
+                        if (cancelled) {
+                            chunks = [];
+                            setIdle();
+                            return;
+                        }
+
+                        const blob = new Blob(chunks, { type: mimeType || 'audio/webm' });
+                        chunks = [];
+
+                        if (blob.size < 100) {
+                            setIdle();
+                            return;
+                        }
+
+                        const ext = (mimeType || '').includes('mp4') ? 'm4a' : (mimeType || '').includes('ogg') ? 'ogg' : 'webm';
+                        const fd = new FormData();
+                        fd.append('audio', blob, `recording.${ext}`);
+
+                        try {
+                            const res = await fetch('/voice/transcribe', {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '',
+                                    'Accept': 'application/json',
+                                },
+                                body: fd,
+                            });
+                            const data = await res.json();
+                            if (!res.ok || !data.ok) {
+                                window.showToast(data.error || 'Voice transcription failed.', 'error');
+                            } else if (data.text) {
+                                const current = target.value.trim();
+                                target.value = current ? `${current} ${data.text}` : data.text;
+                                target.dispatchEvent(new Event('input', { bubbles: true }));
+                                target.focus();
+                            }
+                        } catch (_) {
+                            window.showToast('Could not reach voice transcription service.', 'error');
+                        } finally {
+                            setIdle();
+                        }
+                    };
+
+                    state = 'recording';
                     micBtn.classList.add('is-listening');
-                    micBtn.title = 'Stop listening';
-                };
+                    micBtn.innerHTML = '<i class="bi bi-stop-fill"></i>';
+                    micBtn.title = 'Stop & transcribe';
+                    mediaRecorder.start();
+                } catch (_) {
+                    stopStream();
+                    setIdle();
+                    window.showToast('Microphone access denied or unavailable.', 'error');
+                }
+                return;
+            }
 
-                recognition.onresult = (event) => {
-                    let transcript = '';
-                    for (let i = 0; i < event.results.length; i++) {
-                        transcript += event.results[i][0].transcript;
-                    }
-                    messageInput.value = (baseText + transcript).trim();
-                };
+            // Fallback: Web Speech API
+            if (state === 'recording' && recognition) {
+                recognition.stop();
+                return;
+            }
 
-                recognition.onerror = () => {
-                    window.showToast('Voice recognition encountered an error.', 'error');
-                };
+            cancelled = false;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            speechBase = target.value ? `${target.value.trim()} ` : '';
 
-                recognition.onend = () => {
-                    listening = false;
-                    micBtn.classList.remove('is-listening');
-                    micBtn.title = 'Speak';
-                };
-
-                recognition.start();
-            });
-        }
+            recognition.onstart = () => {
+                state = 'recording';
+                micBtn.classList.add('is-listening');
+                micBtn.title = 'Stop listening';
+            };
+            recognition.onresult = (event) => {
+                if (cancelled) return;
+                let transcript = '';
+                for (let i = 0; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                target.value = (speechBase + transcript).trim();
+                target.dispatchEvent(new Event('input', { bubbles: true }));
+            };
+            recognition.onerror = () => {
+                window.showToast('Voice recognition encountered an error.', 'error');
+            };
+            recognition.onend = () => {
+                speechBase = '';
+                recognition = null;
+                setIdle();
+            };
+            recognition.start();
+        });
     }
+
+    window.initVoiceButtons = (root = document) => {
+        root.querySelectorAll('[data-voice-mic]').forEach(bindVoiceButton);
+    };
+
+    window.resetVoiceFor = (formEl) => {
+        activeVoiceControllers.forEach((ctrl) => {
+            const target = ctrl.target();
+            if (!formEl || (target && formEl.contains(target))) {
+                ctrl.cancel();
+            }
+        });
+    };
+
+    window.initVoiceButtons(document);
+
+    // Ensure submitting any form cancels any active recording so old text never returns
+    document.addEventListener('submit', (e) => {
+        if (e.target instanceof HTMLFormElement) {
+            window.resetVoiceFor(e.target);
+        }
+    }, true);
 
     const readAloudWrap = document.querySelector('[data-read-aloud-wrap]');
     if (readAloudWrap && !('speechSynthesis' in window)) {
