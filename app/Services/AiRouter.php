@@ -33,7 +33,29 @@ class AiRouter
      */
     public function chat(array $messages, array $options = []): array
     {
-        foreach (config('ai.order', []) as $providerName) {
+        $hasImages = (bool) ($options['requires_vision'] ?? false);
+        if (! $hasImages) {
+            foreach ($messages as $msg) {
+                if (! empty($msg['images'])) {
+                    $hasImages = true;
+                    break;
+                }
+            }
+        }
+
+        $order = config('ai.order', []);
+        if ($hasImages) {
+            // Route image/multimodal requests to vision-capable providers first
+            $visionProviders = array_values(array_intersect(['gemini', 'openrouter'], $order));
+            foreach (['gemini', 'openrouter'] as $vp) {
+                if (! in_array($vp, $visionProviders, true)) {
+                    $visionProviders[] = $vp;
+                }
+            }
+            $order = $visionProviders;
+        }
+
+        foreach ($order as $providerName) {
             $provider = $this->providers[$providerName] ?? null;
             if (! $provider) {
                 continue;

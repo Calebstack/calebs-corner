@@ -24,9 +24,40 @@ class OpenRouterProvider implements AiProviderInterface
             throw new \RuntimeException('openrouter api_key is not configured');
         }
 
+        $formattedMessages = [];
+        foreach ($messages as $message) {
+            $images = $message['images'] ?? [];
+            if ($images !== []) {
+                $content = [];
+                $text = (string) ($message['content'] ?? '');
+                if ($text !== '') {
+                    $content[] = ['type' => 'text', 'text' => $text];
+                }
+                foreach ($images as $image) {
+                    if (! empty($image['data']) && ! empty($image['mime_type'])) {
+                        $content[] = [
+                            'type' => 'image_url',
+                            'image_url' => [
+                                'url' => "data:{$image['mime_type']};base64,{$image['data']}",
+                            ],
+                        ];
+                    }
+                }
+                $formattedMessages[] = [
+                    'role' => $message['role'] ?? 'user',
+                    'content' => $content,
+                ];
+            } else {
+                $formattedMessages[] = [
+                    'role' => $message['role'] ?? 'user',
+                    'content' => (string) ($message['content'] ?? ''),
+                ];
+            }
+        }
+
         $payload = [
             'model' => (string) ($config['model'] ?? 'openrouter/free'),
-            'messages' => array_values($messages),
+            'messages' => $formattedMessages,
         ];
         if ($options['json'] ?? false) {
             $payload['response_format'] = ['type' => 'json_object'];

@@ -814,4 +814,114 @@ class CalebCornerTest extends TestCase
         $this->assertSame('tavily', $response->json('jobs.1.source'));
         $this->assertSame('jobs.lever.co', $response->json('jobs.1.company'));
     }
+
+    public function test_voice_transcribe_uses_groq_whisper(): void
+    {
+        $user = User::factory()->create();
+
+        config([
+            'ai.providers.groq.enabled' => true,
+            'ai.providers.groq.api_key' => 'test-groq-key',
+            'ai.providers.groq.whisper_model' => 'whisper-large-v3-turbo',
+        ]);
+
+        Http::fake([
+            'api.groq.com/openai/v1/audio/transcriptions' => Http::response([
+                'text' => 'Check my latest emails from Alice.',
+            ], 200),
+        ]);
+
+        $audio = \Illuminate\Http\UploadedFile::fake()->create('recording.webm', 32, 'audio/webm');
+
+        $this->actingAs($user)
+            ->postJson(route('voice.transcribe'), ['audio' => $audio])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('text', 'Check my latest emails from Alice.');
+    }
+
+    public function test_assistant_routes_image_attachments_to_gemini_and_summarizes_title(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+
+        config([
+            'ai.order' => ['groq', 'gemini'],
+            'ai.providers.groq.enabled' => true,
+            'ai.providers.groq.api_key' => 'test-groq-key',
+            'ai.providers.gemini.enabled' => true,
+            'ai.providers.gemini.api_key' => 'test-gemini-key',
+        ]);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push(['candidates' => [['content' => ['parts' => [['text' => 'That screenshot shows a clean dashboard.']]]]]])
+                ->push(['candidates' => [['content' => ['parts' => [['text' => 'Dashboard Screenshot Review']]]]]]),
+            'api.groq.com/*' => Http::response([
+                'choices' => [['message' => ['content' => 'Dashboard Screenshot Review']]],
+            ]),
+        ]);
+
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+        $image = \Illuminate\Http\UploadedFile::fake()->createWithContent('screen.png', $pngBytes);
+
+        $response = $this->actingAs($user)
+            ->post(route('assistant.messages'), [
+                'message' => 'What is in this screenshot?',
+                'attachments' => [$image],
+            ], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('provider', 'gemini')
+            ->assertJsonPath('reply', 'That screenshot shows a clean dashboard.')
+            ->assertJsonPath('conversation_title', 'Dashboard Screenshot Review');
+
+        $this->assertCount(1, $response->json('attachments'));
+        $this->assertTrue($response->json('attachments.0.is_image'));
+    }
+
+    public function test_pending_draft_can_be_edited_and_sent_directly_from_assistant(): void
+    {
+        $user = User::factory()->create();
+        ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'valid-token',
+            'token_expires_at' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        $conversation = $user->conversations()->create(['title' => 'Email draft']);
+        $pending = PendingAction::create([
+            'type' => 'draft_reply',
+            'payload' => [
+                'to' => 'old@example.com',
+                'subject' => 'Old subject',
+                'body' => 'Old body',
+            ],
+            'status' => 'pending',
+            'conversation_id' => $conversation->id,
+        ]);
+
+        Http::fake([
+            'gmail.googleapis.com/gmail/v1/users/me/messages/send' => Http::response(['id' => 'sent-1'], 200),
+        ]);
+
+        $this->actingAs($user)
+            ->postJson(route('pending-actions.approve', $pending), [
+                'to' => 'alice@example.com',
+                'subject' => 'Updated subject',
+                'body' => 'Updated body sent from Assistant!',
+                'action_mode' => 'send',
+                'include_signature' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('status', 'executed');
+
+        $fresh = $pending->fresh();
+        $this->assertSame('send_email', $fresh->type);
+        $this->assertSame('alice@example.com', $fresh->payload['to']);
+        $this->assertSame('Updated subject', $fresh->payload['subject']);
+        $this->assertFalse($fresh->payload['include_signature']);
+    }
 }

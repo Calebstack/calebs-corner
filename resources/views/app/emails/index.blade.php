@@ -52,9 +52,14 @@
                 @if (!empty($action->payload['body']))
                     <div class="small p-2 surface border rounded mb-2" style="white-space: pre-wrap;">{{ $action->payload['body'] }}</div>
                 @endif
-                <div class="d-flex gap-2">
-                    <form method="POST" action="{{ route('pending-actions.approve', $action) }}">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <form method="POST" action="{{ route('pending-actions.approve', $action) }}" class="d-flex flex-wrap align-items-center gap-3">
                         @csrf
+                        <div class="form-check form-switch mb-0">
+                            <input type="hidden" name="include_signature" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" name="include_signature" value="1" id="email-pending-sig-{{ $action->id }}" {{ $sigIncluded ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="email-pending-sig-{{ $action->id }}">Signature</label>
+                        </div>
                         <button class="btn btn-sm btn-success" type="submit">Approve &amp; Send</button>
                     </form>
                     <form method="POST" action="{{ route('pending-actions.reject', $action) }}">
@@ -153,14 +158,23 @@
                         <button type="button" class="btn-ai-chip" data-ai-chip="Draft a brief follow-up email checking in on this thread.">Follow-up</button>
                     </div>
                     <div class="d-flex flex-column gap-2">
-                        <textarea id="email-ai-prompt" class="form-control form-control-sm" rows="2" placeholder="Tell AI what to do (e.g. 'Reply saying I am free Tuesday at 2pm' or 'Write a cold outreach email for a local bakery')..."></textarea>
-                        <div class="d-flex flex-wrap gap-2">
+                        <div class="position-relative">
+                            <textarea id="email-ai-prompt" class="form-control form-control-sm pe-5" rows="2" placeholder="Tell AI what to do (e.g. 'Reply saying I am free Tuesday at 2pm' or 'Make the draft shorter')..."></textarea>
+                            <button class="icon-btn position-absolute top-0 end-0 m-1" type="button" data-voice-mic data-voice-target="#email-ai-prompt" title="Speak prompt">
+                                <i class="bi bi-mic"></i>
+                            </button>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
                             <button type="button" class="btn btn-sm btn-primary" id="email-ai-fill-btn">
                                 <i class="bi bi-magic me-1"></i> Ask AI &amp; Fill Form
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-primary" id="email-ai-queue-btn">
                                 <i class="bi bi-shield-check me-1"></i> Draft &amp; Queue Approval
                             </button>
+                            <label class="read-aloud ms-auto" data-read-aloud-wrap>
+                                <input class="form-check-input" type="checkbox" id="email-read-aloud" data-read-aloud>
+                                <span><i class="bi bi-volume-up me-1"></i>Read aloud</span>
+                            </label>
                         </div>
                         <div id="email-ai-summary" class="small p-2 rounded surface border d-none" style="white-space: pre-wrap;"></div>
                     </div>
@@ -178,12 +192,15 @@
                     <div class="mb-2">
                         <input class="form-control" name="subject" placeholder="Subject" value="{{ $selected ? 'Re: '.preg_replace('/^Re:\s*/i', '', $selected['subject']) : '' }}" required>
                     </div>
-                    <div class="mb-2">
-                        <textarea class="form-control" name="body" rows="5" placeholder="Write your message..." required></textarea>
+                    <div class="mb-2 position-relative">
+                        <textarea id="email-compose-body" class="form-control pe-5" name="body" rows="5" placeholder="Write your message..." required></textarea>
+                        <button class="icon-btn position-absolute top-0 end-0 m-2" type="button" data-voice-mic data-voice-target="#email-compose-body" title="Dictate email body">
+                            <i class="bi bi-mic"></i>
+                        </button>
                     </div>
-                    <div class="form-check mb-3">
+                    <div class="form-check form-switch mb-3">
                         <input type="hidden" name="include_signature" value="0">
-                        <input class="form-check-input" type="checkbox" name="include_signature" value="1" id="email-include-signature" checked>
+                        <input class="form-check-input" type="checkbox" role="switch" name="include_signature" value="1" id="email-include-signature" checked>
                         <label class="form-check-label small" for="email-include-signature">Include saved HTML signature</label>
                     </div>
                     <div class="d-flex gap-2">
@@ -252,6 +269,12 @@
             if (data.to && form.querySelector('[name=to]')) form.querySelector('[name=to]').value = data.to;
             if (data.subject && form.querySelector('[name=subject]')) form.querySelector('[name=subject]').value = data.subject;
             if (data.body && form.querySelector('[name=body]')) form.querySelector('[name=body]').value = data.body;
+
+            const readAloud = document.getElementById('email-read-aloud')?.checked;
+            if (readAloud && 'speechSynthesis' in window) {
+                const spoken = [data.summary, data.body].filter(Boolean).join('. ');
+                if (spoken) speechSynthesis.speak(new SpeechSynthesisUtterance(spoken));
+            }
 
             if (data.queued) {
                 window.showToast('Queued for approval! Refreshing to show Approve card…', 'success');

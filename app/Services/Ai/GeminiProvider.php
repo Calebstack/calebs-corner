@@ -33,9 +33,25 @@ class GeminiProvider implements AiProviderInterface
                 $systemParts[] = ['text' => $text];
                 continue;
             }
+
+            $parts = [];
+            if ($text !== '') {
+                $parts[] = ['text' => $text];
+            }
+            foreach ($message['images'] ?? [] as $image) {
+                if (! empty($image['data']) && ! empty($image['mime_type'])) {
+                    $parts[] = [
+                        'inlineData' => [
+                            'mimeType' => (string) $image['mime_type'],
+                            'data' => (string) $image['data'],
+                        ],
+                    ];
+                }
+            }
+
             $contents[] = [
                 'role' => $role === 'assistant' ? 'model' : 'user',
-                'parts' => [['text' => $text]],
+                'parts' => $parts !== [] ? $parts : [['text' => '']],
             ];
         }
 
