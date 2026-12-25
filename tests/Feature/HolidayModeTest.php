@@ -21,7 +21,9 @@ class HolidayModeTest extends TestCase
             ->assertSee('holiday-dock', false)
             ->assertSee('holiday-nye-countdown', false)
             ->assertSee('data-holiday-santa-hat', false)
-            ->assertSee('holiday-btn-arcade', false)
+            ->assertSee('holiday-btn-toybox', false)
+            ->assertSee('holiday-frost-canvas', false)
+            ->assertSee('holiday-tree-stage', false)
             ->assertSee('data-gift-id="1"', false);
 
         $this->get('/about')
@@ -78,5 +80,22 @@ class HolidayModeTest extends TestCase
             ->assertRedirect();
 
         $this->assertDatabaseCount('holiday_notes', 0);
+    }
+
+    public function test_visitor_can_hang_and_list_shared_tree_ornaments(): void
+    {
+        $this->postJson(route('holiday-ornaments.store'), [
+            'icon' => '👑',
+            'x' => 52.5,
+            'y' => 44.0,
+            'author' => 'Tunde',
+        ])->assertCreated()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('ornament.icon', '👑');
+
+        $this->getJson(route('holiday-ornaments.index'))
+            ->assertOk()
+            ->assertJsonCount(1, 'ornaments')
+            ->assertJsonPath('ornaments.0.author', 'Tunde');
     }
 }

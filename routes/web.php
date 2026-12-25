@@ -7,6 +7,7 @@ use App\Http\Controllers\EmailsController;
 use App\Http\Controllers\FilesController;
 use App\Http\Controllers\GmailController;
 use App\Http\Controllers\HolidayNoteController;
+use App\Http\Controllers\HolidayOrnamentController;
 use App\Http\Controllers\JobsController;
 use App\Http\Controllers\LeadsController;
 use App\Http\Controllers\PendingActionController;
@@ -21,6 +22,11 @@ Route::view('/about', 'public.about')->name('public.about');
 Route::post('/holiday-notes', [HolidayNoteController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('holiday-notes.store');
+Route::get('/holiday-ornaments', [HolidayOrnamentController::class, 'index'])
+    ->name('holiday-ornaments.index');
+Route::post('/holiday-ornaments', [HolidayOrnamentController::class, 'store'])
+    ->middleware('throttle:15,1')
+    ->name('holiday-ornaments.store');
 
 // External cron trigger for sleeping hosts
 Route::get('/cron/{token}', function (string $token) {
