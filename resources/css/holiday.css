@@ -1218,7 +1218,67 @@ body.is-holiday.is-snowglobe .holiday-cookie-card {
     white-space: nowrap;
 }
 
-/* Quiz Option Buttons */
+/* Snowcap offset for eyebrow & hero headings so it sits above text */
+.about-hero .eyebrow .holiday-snowcap {
+    top: -11px;
+    left: 2px;
+    right: 2px;
+    height: 9px;
+}
+
+.about-hero h1 .holiday-snowcap,
+.hero-name .holiday-snowcap {
+    top: -12px;
+}
+
+/* Force light-surface modals & arcade cards to stay dark-text in Snowglobe mode */
+body.is-holiday.is-snowglobe .holiday-sheet,
+body.is-holiday.is-snowglobe .holiday-sheet h1,
+body.is-holiday.is-snowglobe .holiday-sheet h2,
+body.is-holiday.is-snowglobe .holiday-sheet h3,
+body.is-holiday.is-snowglobe .holiday-sheet h4,
+body.is-holiday.is-snowglobe .holiday-sheet p,
+body.is-holiday.is-snowglobe .holiday-sheet label,
+body.is-holiday.is-snowglobe .holiday-arcade-card,
+body.is-holiday.is-snowglobe .holiday-arcade-card h3,
+body.is-holiday.is-snowglobe .holiday-arcade-card p {
+    color: #17150f !important;
+}
+
+body.is-holiday.is-snowglobe .holiday-sheet .text-muted,
+body.is-holiday.is-snowglobe .holiday-arcade-card .text-muted {
+    color: #5c5548 !important;
+}
+
+/* Festive Video Frame Badges (About Page) */
+.holiday-video-badge {
+    position: absolute;
+    z-index: 15;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    border: 2px solid #17150f;
+    background: #fff;
+    color: #17150f;
+    font-size: 0.78rem;
+    font-weight: 700;
+    box-shadow: 3px 3px 0 #17150f;
+    pointer-events: none;
+}
+
+.holiday-video-badge.b-top {
+    top: 12px;
+    right: -12px;
+    transform: rotate(7deg);
+    background: #ffd65a;
+}
+
+.holiday-video-badge.b-bottom {
+    bottom: 54px;
+    left: -14px;
+    transform: rotate(-6deg);
+    background: #ff5b3a;
+    color: #fff;
+}
 .holiday-quiz-opt {
     display: block;
     width: 100%;

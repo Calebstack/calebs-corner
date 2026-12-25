@@ -17,12 +17,12 @@
         ['Now', 'bi-lightning-charge-fill', 'Freelancing', 'Apparently nobody wants to employ this guy, so he employs himself. Business is booming (he says).'],
     ];
     $fun = [
-        ['#fff3cc', 'I design magazine covers and layouts for a church magazine, every 2 months.'],
-        ['#ffe7df', 'Yes, I built the private app behind this very website. It even has a bouncer.'],
-        ['#e5ebff', 'My day job is PHP. My night job is making things look pretty.'],
-        ['#dcf3ea', 'I once designed UI for a company in Germany without ever leaving Nigeria.'],
-        ['#fff', "I'm a very funny dude and a master at Clash Royale."],
-        ['#ffd65a', 'There is a master\'s degree on my plate, and a to-do list longer than that.'],
+        ['#fff3cc', 'bi-book-half', 'I design magazine covers and layouts for a church magazine, every 2 months.'],
+        ['#ffe7df', 'bi-shield-lock-fill', 'Yes, I built the private app behind this very website. It even has a bouncer.'],
+        ['#e5ebff', 'bi-moon-stars-fill', "I write PHP when the sun's up and make pretty layouts when it's down."],
+        ['#dcf3ea', 'bi-globe-europe-africa', 'I designed UI remotely for a cool team in Germany — all from my bedroom.'],
+        ['#fff', 'bi-controller', "I'm a meme lord, very funny dude, and a master at Clash Royale."],
+        ['#ffd65a', 'bi-mortarboard-fill', "There's a master's degree on my plate, and a to-do list even longer than that."],
     ];
     $stack = [
         ['Backend', 'bi-hdd-network-fill', 'tone-coral', ['PHP', 'Laravel', 'MySQL', 'MongoDB']],
@@ -49,7 +49,7 @@
             <div class="col-lg-7">
                 <span class="eyebrow reveal">About the human</span>
                 <h1 class="reveal" style="--d:80ms">Hi, I'm <em>Caleb.</em><br>Nice corner, right?</h1>
-                <p class="hero-lead reveal" style="--d:160ms;max-width:38ch">I build clean software, sharp interfaces, and small tools that make everyday work smoother. When I'm not coding, I'm probably designing something.</p>
+                <p class="hero-lead reveal" style="--d:160ms;max-width:38ch">I make neat little apps, smooth interfaces, and tools that make life a bit easier. When I'm not coding, I'm probably designing something — or arguing about Clash Royale.</p>
 
                 <div class="row g-3 mt-2">
                     @foreach ($facts as $i => [$icon, $tint, $label, $value])
@@ -66,6 +66,17 @@
             <div class="col-lg-5">
                 <div class="video-frame mx-auto reveal" style="--d:200ms">
                     <span class="tape"></span>
+                    @if (config('app.holiday_mode', true))
+                        <button type="button" class="holiday-santa-hat" data-holiday-santa-hat aria-label="Drag or tap Santa hat" title="Drag me onto Caleb!">
+                            <svg viewBox="0 0 120 96" width="84" height="68" aria-hidden="true">
+                                <path d="M18 68 C24 26, 62 8, 98 30 C82 40, 78 52, 82 68 Z" fill="#e63e22" stroke="#17150f" stroke-width="4" stroke-linejoin="round"/>
+                                <rect x="10" y="64" width="78" height="18" rx="9" fill="#ffffff" stroke="#17150f" stroke-width="4"/>
+                                <circle cx="101" cy="34" r="11" fill="#ffffff" stroke="#17150f" stroke-width="4"/>
+                            </svg>
+                        </button>
+                        <span class="holiday-video-badge b-top">🎄 Merry Christmas!</span>
+                        <span class="holiday-video-badge b-bottom">❄️ End-of-Year Special</span>
+                    @endif
                     <div class="clip">
                         <video data-loop-video src="{{ asset('videos/about.mp4') }}" autoplay muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload noplaybackrate nofullscreen noremoteplayback" tabindex="-1" aria-label="About Caleb video"></video>
                     </div>
@@ -105,10 +116,13 @@
             <h2 class="pub-h2 mt-2">Fun facts, <em>unfiltered</em></h2>
         </div>
         <div class="row g-4">
-            @foreach ($fun as $i => [$bg, $text])
+            @foreach ($fun as $i => [$bg, $icon, $text])
                 <div class="col-md-6 col-lg-4 reveal" style="--d:{{ ($i % 3) * 90 }}ms">
                     <div class="fun-card" style="--bg:{{ $bg }}">
-                        <span class="n">FACT {{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                        <div class="fun-card-top">
+                            <span class="n">FACT {{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="fun-card-ico"><i class="bi {{ $icon }}"></i></span>
+                        </div>
                         <p>{{ $text }}</p>
                     </div>
                 </div>

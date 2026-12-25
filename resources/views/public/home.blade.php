@@ -18,7 +18,7 @@
                     <svg class="squiggle" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12 C 30 2, 50 2, 75 11 S 125 20, 150 10 S 205 2, 230 11 S 280 18, 297 8" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>
                 </h1>
 
-                <p class="hero-lead reveal" style="--d:150ms">Welcome to <strong>Caleb's Corner</strong>. This is where I chill, dream up websites, and get my work done. Mostly in that order.</p>
+                <p class="hero-lead reveal" style="--d:150ms">Welcome to <strong>Caleb's Corner</strong> — my little internet hangout where I chill, daydream cool websites, and occasionally get actual work done. Mostly in that order.</p>
 
                 <div class="d-flex flex-wrap align-items-center gap-3 reveal" style="--d:250ms">
                     <a class="btn-ink" href="{{ route('public.about') }}">Meet the human <i class="bi bi-arrow-right"></i></a>
@@ -49,8 +49,8 @@
                             </svg>
                         </button>
                     @endif
-                    <span class="sticker s1"><i class="bi bi-cup-hot-fill" style="color:var(--co-coral-ink)"></i> Powered by coffee</span>
-                    <span class="sticker s2"><i class="bi bi-brush-fill"></i> Pixel perfectionist</span>
+                    <span class="sticker s1"><i class="bi bi-emoji-laughing-fill" style="color:var(--co-coral-ink)"></i> Meme King</span>
+                    <span class="sticker s2"><i class="bi bi-trophy-fill"></i> Clash Lord</span>
                     <span class="sticker s3"><i class="bi bi-lightning-charge-fill"></i> Ships things</span>
                 </div>
             </div>
@@ -91,19 +91,19 @@
                         </div>
                     </div>
                 </div>
-                <div><span class="bt-ico"><i class="bi bi-code-slash"></i></span><h3>Where code gets written</h3><p>Late-night PHP, tidy databases and the occasional victory dance when the tests finally pass.</p></div>
+                <div><span class="bt-ico"><i class="bi bi-code-slash"></i></span><h3>Where code gets written</h3><p>Late-night PHP, tidy databases, and a quiet little victory dance whenever things actually work.</p></div>
             </article>
 
             <article class="bt bt-design reveal" style="--d:80ms">
                 <span class="bt-num">02</span>
                 <div class="bt-art"><div class="swatches"><i style="--c:#ff5b3a"></i><i style="--c:#ffd65a"></i><i style="--c:#3e63dd"></i><i style="--c:#1f8a63"></i><i style="--c:#17150f"></i></div></div>
-                <div><span class="bt-ico"><i class="bi bi-palette-fill"></i></span><h3>Where pixels get pushed</h3><p>Layouts, logos, magazine covers. If it can be nudged two pixels left, it will be.</p></div>
+                <div><span class="bt-ico"><i class="bi bi-palette-fill"></i></span><h3>Where things get pretty</h3><p>Layouts, logos, magazine covers. Mostly just nudging things two pixels left until it feels right.</p></div>
             </article>
 
             <article class="bt bt-ship reveal">
                 <span class="bt-num">03</span>
                 <div class="bt-art"><div class="ship-bar"><span></span></div><div class="ship-meta"><b>Shipping...</b><em>99%</em></div></div>
-                <div><span class="bt-ico"><i class="bi bi-rocket-takeoff-fill"></i></span><h3>Where ideas ship</h3><p>Napkin sketch today, live link tomorrow.</p></div>
+                <div><span class="bt-ico"><i class="bi bi-rocket-takeoff-fill"></i></span><h3>Where ideas ship</h3><p>Random shower thought today, live link tomorrow. No overthinking.</p></div>
             </article>
 
             <article class="bt bt-vip reveal" style="--d:80ms">
@@ -115,7 +115,7 @@
             <article class="bt bt-vibe reveal" style="--d:160ms">
                 <span class="bt-num">05</span>
                 <div class="bt-art"><div class="vibes"><span>snacks</span><span>fonts</span><span>jokes</span><span>coffee</span><span>memes</span>@if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="3" aria-label="Open hidden gift"></button>@endif</div></div>
-                <div><span class="bt-ico"><i class="bi bi-emoji-smile-fill"></i></span><h3>Where good vibes live</h3><p>Friendly visitors welcome. Bring snacks, opinions about fonts, or both.</p></div>
+                <div><span class="bt-ico"><i class="bi bi-emoji-smile-fill"></i></span><h3>Where good vibes live</h3><p>Pull up a chair. Bring snacks, hot takes on fonts, or just good energy.</p></div>
             </article>
         </div>
     </div>
@@ -137,7 +137,7 @@
         <div class="cta-band reveal">
             <span class="eyebrow" style="color:rgba(251,248,242,.6)">Curious?</span>
             <h2 class="mt-2">Want the full backstory?</h2>
-            <p>Where I studied, what I've built, and a few embarrassingly honest fun facts.</p>
+            <p>Where I studied, what I've built, and a few dangerously honest fun facts.</p>
             <a class="btn-ink" href="{{ route('public.about') }}">Read about Caleb <i class="bi bi-arrow-right"></i></a>
         </div>
     </div>
