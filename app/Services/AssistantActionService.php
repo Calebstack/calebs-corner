@@ -141,6 +141,15 @@ PROMPT;
 
         try {
             if (in_array($pendingAction->type, ['send_email', 'send_followup'], true)) {
+                if ($pendingAction->type === 'send_followup' && ! empty($payload['lead_id'])) {
+                    $lead = Lead::find($payload['lead_id']);
+                    if ($lead && in_array($lead->status, ['replied', 'closed'], true)) {
+                        $pendingAction->update(['status' => 'rejected']);
+
+                        return ['ok' => false, 'message' => 'Follow-up cancelled because this lead has already replied or is closed.'];
+                    }
+                }
+
                 $account = $this->gmail->getActiveAccount($user);
                 if (! $account) {
                     throw new \RuntimeException('No active Gmail account connected. Connect one in Settings first.');
@@ -177,7 +186,9 @@ PROMPT;
                 }
 
                 if (! empty($payload['lead_id'])) {
-                    Lead::whereKey($payload['lead_id'])->update(['status' => 'messaged', 'messaged_at' => now()]);
+                    Lead::whereKey($payload['lead_id'])
+                        ->whereNotIn('status', ['replied', 'closed'])
+                        ->update(['status' => 'messaged', 'messaged_at' => now()]);
                 }
 
                 $pendingAction->update(['status' => 'executed']);

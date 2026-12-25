@@ -449,6 +449,7 @@ class CalebCornerTest extends TestCase
                     ['type' => 'node', 'id' => 5, 'tags' => ['name' => 'Little Library', 'amenity' => 'public_bookcase', 'email' => 'lib@test.com']],
                 ],
             ]),
+            'query.wikidata.org/*' => Http::response(['results' => ['bindings' => []]], 200),
         ]);
 
         $this->actingAs($user)
@@ -728,6 +729,7 @@ class CalebCornerTest extends TestCase
                     ],
                 ],
             ], 200),
+            '*' => Http::response('', 200),
         ]);
 
         $response = $this->actingAs($user)
@@ -800,6 +802,7 @@ class CalebCornerTest extends TestCase
                     ],
                 ],
             ], 200),
+            '*' => Http::response('', 200),
         ]);
 
         $response = $this->actingAs($user)
@@ -923,5 +926,443 @@ class CalebCornerTest extends TestCase
         $this->assertSame('alice@example.com', $fresh->payload['to']);
         $this->assertSame('Updated subject', $fresh->payload['subject']);
         $this->assertFalse($fresh->payload['include_signature']);
+    }
+
+    public function test_wikidata_leads_merge_into_discovery_and_leads_ui_is_cleaned_up(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('leads.index'))
+            ->assertOk()
+            ->assertSee('Search business or email')
+            ->assertDontSee('Extract from pasted link')
+            ->assertDontSee('Add lead manually')
+            ->assertDontSee('All statuses');
+
+        Http::fake([
+            'nominatim.openstreetmap.org/*' => Http::response([['lat' => '51.5074', 'lon' => '-0.1278']]),
+            '*overpass*' => Http::response([
+                'elements' => [
+                    ['type' => 'node', 'id' => 10, 'tags' => ['name' => 'OSM Cafe', 'amenity' => 'cafe', 'email' => 'dup@cafe.test']],
+                ],
+            ]),
+            'query.wikidata.org/*' => Http::response([
+                'results' => [
+                    'bindings' => [
+                        [
+                            'item' => ['value' => 'http://www.wikidata.org/entity/Q101'],
+                            'itemLabel' => ['value' => 'Duplicate Cafe'],
+                            'email' => ['value' => 'mailto:dup@cafe.test'],
+                            'typeLabel' => ['value' => 'cafe'],
+                        ],
+                        [
+                            'item' => ['value' => 'http://www.wikidata.org/entity/Q202'],
+                            'itemLabel' => ['value' => 'London Studio'],
+                            'email' => ['value' => 'mailto:hello@londonstudio.test'],
+                            'typeLabel' => ['value' => 'design studio'],
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('leads.osm.niches', ['city' => 'London', 'refresh' => 1]))
+            ->assertOk()
+            ->assertJsonPath('total', 2);
+
+        $this->actingAs($user)
+            ->post(route('leads.osm.import'), ['city' => 'London', 'niches' => ['design_studio']])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('leads', [
+            'source' => 'wikidata',
+            'osm_id' => 'Q202',
+            'business_name' => 'London Studio',
+            'email' => 'hello@londonstudio.test',
+        ]);
+    }
+
+    public function test_jobs_search_includes_expanded_free_sources_and_duckduckgo(): void
+    {
+        $user = User::factory()->create();
+
+        Http::fake([
+            'remotive.com/api/remote-jobs*' => Http::response(['jobs' => []], 200),
+            'jobicy.com/api/v2/remote-jobs*' => Http::response(['jobs' => []], 200),
+            'www.arbeitnow.com/api/job-board-api*' => Http::response(['data' => []], 200),
+            'remoteok.com/api*' => Http::response([
+                ['legal' => 'notice'],
+                [
+                    'position' => 'Laravel Developer',
+                    'company' => 'RemoteCo',
+                    'location' => 'Worldwide',
+                    'url' => 'https://remoteok.com/remote-jobs/laravel-dev-1',
+                    'tags' => ['laravel', 'php'],
+                    'salary_min' => 90000,
+                    'salary_max' => 120000,
+                    'date' => '2026-12-20T00:00:00Z',
+                    'description' => 'Build Laravel apps.',
+                ],
+            ], 200),
+            'himalayas.app/jobs/api*' => Http::response([
+                'jobs' => [
+                    [
+                        'title' => 'PHP Web Developer',
+                        'companyName' => 'HimalayasCo',
+                        'applicationLink' => 'https://himalayas.app/jobs/php-web-1',
+                        'locationRestrictions' => [],
+                        'categories' => ['Web Development'],
+                        'pubDate' => 1797724800,
+                        'excerpt' => 'Laravel and PHP.',
+                    ],
+                ],
+            ], 200),
+            'weworkremotely.com/remote-jobs.rss*' => Http::response(
+                '<?xml version="1.0" encoding="UTF-8"?><rss><channel><item><title>Acme: Full Stack Laravel</title><link>https://weworkremotely.com/remote-jobs/acme-laravel</link><pubDate>Sun, 20 Dec 2026 10:00:00 +0000</pubDate><description>Laravel &amp; Vue</description></item></channel></rss>',
+                200
+            ),
+            'www.workingnomads.com/api/exposed_jobs*' => Http::response([
+                [
+                    'title' => 'Backend Laravel Engineer',
+                    'company_name' => 'NomadCorp',
+                    'url' => 'https://www.workingnomads.com/jobs/backend-laravel',
+                    'location' => 'Anywhere',
+                    'tags' => 'laravel,php',
+                    'pub_date' => '2026-12-20T12:00:00Z',
+                    'description' => 'Laravel API work.',
+                ],
+            ], 200),
+            'html.duckduckgo.com/html/*' => Http::response(
+                '<div class="result"><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Flarajobs.com%2Fjob%2F999">Senior Laravel Job - LaraJobs</a><a class="result__snippet">Apply now for Laravel developer.</a></div>',
+                200
+            ),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->getJson(route('jobs.search', ['keywords' => 'laravel', 'remote_only' => 1, 'refresh' => 1]))
+            ->assertOk()
+            ->assertJsonPath('sources.remoteok', 1)
+            ->assertJsonPath('sources.himalayas', 1)
+            ->assertJsonPath('sources.weworkremotely', 1)
+            ->assertJsonPath('sources.workingnomads', 1)
+            ->assertJsonPath('sources.duckduckgo', 1)
+            ->assertJsonCount(5, 'jobs');
+
+        $urls = array_column($response->json('jobs'), 'url');
+        $this->assertContains('https://larajobs.com/job/999', $urls);
+    }
+
+    public function test_leads_bulk_delete_and_jobs_ui_cleanup(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('jobs.index'))
+            ->assertOk()
+            ->assertDontSee('Paste job link (AI extract)')
+            ->assertDontSee('Add job manually');
+
+        $leadA = Lead::create(['business_name' => 'Keep Co', 'email' => 'keep@example.com', 'source' => 'osm']);
+        $leadB = Lead::create(['business_name' => 'Delete One', 'email' => 'del1@example.com', 'source' => 'osm']);
+        $leadC = Lead::create(['business_name' => 'Delete Two', 'email' => 'del2@example.com', 'source' => 'wikidata']);
+
+        $this->actingAs($user)
+            ->post(route('leads.bulk.destroy'), ['ids' => [$leadB->id, $leadC->id]])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('leads', ['id' => $leadA->id]);
+        $this->assertDatabaseMissing('leads', ['id' => $leadB->id]);
+        $this->assertDatabaseMissing('leads', ['id' => $leadC->id]);
+    }
+
+    public function test_cron_route_validates_token_and_runs_commands(): void
+    {
+        config(['services.cron.token' => '']);
+        $this->get('/cron/any-token')->assertNotFound();
+
+        config(['services.cron.token' => 'super-secret-cron-token']);
+        $this->get('/cron/wrong-token')->assertNotFound();
+
+        Http::fake(['*' => Http::response('', 200)]);
+
+        $this->get('/cron/super-secret-cron-token')
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('replies_exit', 0)
+            ->assertJsonPath('followups_exit', 0);
+    }
+
+    public function test_job_search_location_filter_keeps_worldwide_and_africa_for_african_country(): void
+    {
+        $user = User::factory()->create();
+
+        Http::fake([
+            'remotive.com/api/remote-jobs*' => Http::response([
+                'jobs' => [
+                    ['title' => 'Laravel Worldwide', 'company_name' => 'A', 'candidate_required_location' => 'Worldwide', 'url' => 'https://example.com/1', 'publication_date' => '2026-12-20'],
+                    ['title' => 'Laravel Anywhere', 'company_name' => 'B', 'candidate_required_location' => 'Anywhere', 'url' => 'https://example.com/2', 'publication_date' => '2026-12-20'],
+                    ['title' => 'Laravel Global', 'company_name' => 'C', 'candidate_required_location' => 'Global', 'url' => 'https://example.com/3', 'publication_date' => '2026-12-20'],
+                    ['title' => 'Laravel Africa', 'company_name' => 'D', 'candidate_required_location' => 'Africa', 'url' => 'https://example.com/4', 'publication_date' => '2026-12-20'],
+                    ['title' => 'Laravel EMEA', 'company_name' => 'E', 'candidate_required_location' => 'EMEA', 'url' => 'https://example.com/5', 'publication_date' => '2026-12-20'],
+                    ['title' => 'Laravel USA Only', 'company_name' => 'F', 'candidate_required_location' => 'USA only', 'url' => 'https://example.com/6', 'publication_date' => '2026-12-20'],
+                ],
+            ], 200),
+            '*' => Http::response('', 200),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->getJson(route('jobs.search', ['keywords' => 'laravel', 'location' => 'Nigeria', 'remote_only' => 1, 'refresh' => 1]))
+            ->assertOk()
+            ->assertJsonCount(5, 'jobs');
+
+        $titles = array_column($response->json('jobs'), 'title');
+        $this->assertContains('Laravel Worldwide', $titles);
+        $this->assertContains('Laravel Anywhere', $titles);
+        $this->assertContains('Laravel Global', $titles);
+        $this->assertContains('Laravel Africa', $titles);
+        $this->assertContains('Laravel EMEA', $titles);
+        $this->assertNotContains('Laravel USA Only', $titles);
+    }
+
+    public function test_check_replies_detects_real_reply_and_updates_lead_reminders_and_pending_followups(): void
+    {
+        $user = User::factory()->create();
+        $account = ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'valid-token',
+            'token_expires_at' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        $lead = Lead::create([
+            'business_name' => 'Reply Bakery',
+            'email' => 'owner@replybakery.test',
+            'status' => 'messaged',
+            'source' => 'osm',
+        ]);
+
+        OutreachLog::create([
+            'lead_id' => $lead->id,
+            'connected_email_id' => $account->id,
+            'direction' => 'outbound',
+            'subject' => 'Website idea',
+            'body' => 'Hello!',
+            'sent_at' => now()->subDay(),
+            'gmail_message_id' => 'msg-out-1',
+            'thread_id' => 'thread-reply-1',
+        ]);
+
+        $reminder = Reminder::create([
+            'lead_id' => $lead->id,
+            'due_at' => now()->addDay(),
+            'type' => 'follow_up',
+            'status' => 'waiting',
+        ]);
+
+        $pendingFollowup = PendingAction::create([
+            'type' => 'send_followup',
+            'status' => 'pending',
+            'payload' => ['lead_id' => $lead->id, 'reminder_id' => $reminder->id, 'to' => $lead->email, 'subject' => 'Follow up', 'body' => 'Checking in'],
+        ]);
+
+        Http::fake([
+            'gmail.googleapis.com/gmail/v1/users/me/threads/thread-reply-1*' => Http::response([
+                'messages' => [
+                    ['id' => 'msg-out-1', 'payload' => ['headers' => [['name' => 'From', 'value' => 'caleb@example.com']]]],
+                    ['id' => 'msg-in-2', 'payload' => ['headers' => [['name' => 'From', 'value' => 'Owner <owner@replybakery.test>']]]],
+                ],
+            ], 200),
+        ]);
+
+        $this->artisan('app:check-replies')->assertSuccessful();
+
+        $this->assertSame('replied', $lead->fresh()->status);
+        $this->assertSame('done', $reminder->fresh()->status);
+        $this->assertSame('rejected', $pendingFollowup->fresh()->status);
+    }
+
+    public function test_check_replies_ignores_auto_replies(): void
+    {
+        $user = User::factory()->create();
+        $account = ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'valid-token',
+            'token_expires_at' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        $lead = Lead::create([
+            'business_name' => 'Auto Clinic',
+            'email' => 'hi@autoclinic.test',
+            'status' => 'messaged',
+            'source' => 'osm',
+        ]);
+
+        OutreachLog::create([
+            'lead_id' => $lead->id,
+            'connected_email_id' => $account->id,
+            'direction' => 'outbound',
+            'subject' => 'Website idea',
+            'body' => 'Hello!',
+            'sent_at' => now()->subDay(),
+            'gmail_message_id' => 'msg-out-auto',
+            'thread_id' => 'thread-auto-1',
+        ]);
+
+        $reminder = Reminder::create([
+            'lead_id' => $lead->id,
+            'due_at' => now()->addDay(),
+            'type' => 'follow_up',
+            'status' => 'waiting',
+        ]);
+
+        Http::fake([
+            'gmail.googleapis.com/gmail/v1/users/me/threads/thread-auto-1*' => Http::response([
+                'messages' => [
+                    ['id' => 'msg-out-auto', 'payload' => ['headers' => [['name' => 'From', 'value' => 'caleb@example.com']]]],
+                    ['id' => 'msg-ooo', 'payload' => ['headers' => [
+                        ['name' => 'From', 'value' => 'hi@autoclinic.test'],
+                        ['name' => 'Auto-Submitted', 'value' => 'auto-replied'],
+                    ]]],
+                ],
+            ], 200),
+        ]);
+
+        $this->artisan('app:check-replies')->assertSuccessful();
+
+        $this->assertSame('messaged', $lead->fresh()->status);
+        $this->assertSame('waiting', $reminder->fresh()->status);
+    }
+
+    public function test_check_replies_handles_bounces_without_marking_replied(): void
+    {
+        $user = User::factory()->create();
+        $account = ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'valid-token',
+            'token_expires_at' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        $lead = Lead::create([
+            'business_name' => 'Bounce Salon',
+            'email' => 'dead@bouncesalon.test',
+            'status' => 'messaged',
+            'source' => 'osm',
+        ]);
+
+        OutreachLog::create([
+            'lead_id' => $lead->id,
+            'connected_email_id' => $account->id,
+            'direction' => 'outbound',
+            'subject' => 'Website idea',
+            'body' => 'Hello!',
+            'sent_at' => now()->subDay(),
+            'gmail_message_id' => 'msg-out-bounce',
+            'thread_id' => 'thread-bounce-1',
+        ]);
+
+        $reminder = Reminder::create([
+            'lead_id' => $lead->id,
+            'due_at' => now()->addDay(),
+            'type' => 'follow_up',
+            'status' => 'waiting',
+        ]);
+
+        Http::fake([
+            'gmail.googleapis.com/gmail/v1/users/me/threads/thread-bounce-1*' => Http::response([
+                'messages' => [
+                    ['id' => 'msg-out-bounce', 'payload' => ['headers' => [['name' => 'From', 'value' => 'caleb@example.com']]]],
+                    ['id' => 'msg-dsn', 'payload' => ['headers' => [['name' => 'From', 'value' => 'Mail Delivery Subsystem <mailer-daemon@googlemail.com>']]]],
+                ],
+            ], 200),
+        ]);
+
+        $this->artisan('app:check-replies')->assertSuccessful();
+
+        $freshLead = $lead->fresh();
+        $this->assertSame('messaged', $freshLead->status);
+        $this->assertStringContainsString('Bounce detected', (string) $freshLead->notes);
+        $this->assertSame('cancelled', $reminder->fresh()->status);
+    }
+
+    public function test_no_followup_after_reply_and_sending_email_preserves_replied_status(): void
+    {
+        $user = User::factory()->create();
+        $account = ConnectedEmail::create([
+            'user_id' => $user->id,
+            'email' => 'caleb@example.com',
+            'access_token' => 'valid-token',
+            'token_expires_at' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        $repliedLead = Lead::create([
+            'business_name' => 'Already Replied Co',
+            'email' => 'owner@replied.test',
+            'status' => 'replied',
+            'source' => 'osm',
+        ]);
+
+        $dueReminder = Reminder::create([
+            'lead_id' => $repliedLead->id,
+            'due_at' => now()->subHour(),
+            'type' => 'follow_up',
+            'status' => 'waiting',
+        ]);
+
+        // ProcessFollowups must skip replied/closed leads
+        $this->artisan('app:process-followups')->assertSuccessful();
+        $this->assertSame('waiting', $dueReminder->fresh()->status);
+        $this->assertDatabaseCount('pending_actions', 0);
+
+        // Approving a queued send_followup for a lead that has since replied must not send it
+        $pendingFollowup = PendingAction::create([
+            'type' => 'send_followup',
+            'status' => 'pending',
+            'payload' => [
+                'lead_id' => $repliedLead->id,
+                'reminder_id' => $dueReminder->id,
+                'to' => $repliedLead->email,
+                'subject' => 'Follow up',
+                'body' => 'Checking in',
+            ],
+        ]);
+
+        Http::fake([
+            'gmail.googleapis.com/gmail/v1/users/me/messages/send' => Http::response(['id' => 'should-not-send'], 200),
+        ]);
+
+        $this->actingAs($user)
+            ->postJson(route('pending-actions.approve', $pendingFollowup))
+            ->assertStatus(422)
+            ->assertJsonPath('ok', false);
+
+        $this->assertSame('rejected', $pendingFollowup->fresh()->status);
+        $this->assertSame(0, Http::recorded()->count());
+
+        // Sending a regular email to a replied lead must never revert status back to messaged
+        $manualEmail = PendingAction::create([
+            'type' => 'send_email',
+            'status' => 'pending',
+            'payload' => [
+                'lead_id' => $repliedLead->id,
+                'to' => $repliedLead->email,
+                'subject' => 'Thanks!',
+                'body' => 'Appreciate your reply!',
+            ],
+        ]);
+
+        $this->actingAs($user)
+            ->postJson(route('pending-actions.approve', $manualEmail))
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->assertSame('replied', $repliedLead->fresh()->status);
     }
 }

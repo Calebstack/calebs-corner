@@ -9,10 +9,22 @@ use Illuminate\Support\Facades\Http;
 
 class JobSearchService
 {
-    public const SOURCES = ['all', 'remotive', 'jobicy', 'arbeitnow', 'serper', 'tavily'];
+    public const SOURCES = [
+        'all',
+        'remotive',
+        'jobicy',
+        'arbeitnow',
+        'remoteok',
+        'himalayas',
+        'weworkremotely',
+        'workingnomads',
+        'duckduckgo',
+        'serper',
+        'tavily',
+    ];
 
     /**
-     * Search free public job APIs (Remotive, Jobicy, Arbeitnow) in parallel.
+     * Search free public job APIs and web search in parallel.
      *
      * @return array{
      *     jobs: array<int, array<string, mixed>>,
@@ -32,10 +44,10 @@ class JobSearchService
         $normalizedKeywords = trim($keywords);
         $normalizedLocation = trim((string) $location);
         $normalizedSource = in_array($source, self::SOURCES, true) ? $source : 'all';
-        $limit = max(1, min(60, $limit));
+        $limit = max(1, min(100, $limit));
 
         $cacheKey = sprintf(
-            'jobs:search:v1:%s:%s:%s:%d:%d',
+            'jobs:search:v3:%s:%s:%s:%d:%d',
             $normalizedSource,
             md5(strtolower($normalizedKeywords)),
             md5(strtolower($normalizedLocation)),
@@ -62,6 +74,11 @@ class JobSearchService
                 'remotive',
                 'jobicy',
                 'arbeitnow',
+                'remoteok',
+                'himalayas',
+                'weworkremotely',
+                'workingnomads',
+                'duckduckgo',
                 $serperKey !== '' ? 'serper' : null,
                 $tavilyKey !== '' ? 'tavily' : null,
             ])),
@@ -122,6 +139,45 @@ class JobSearchService
                     ->get('https://www.arbeitnow.com/api/job-board-api');
             }
 
+            if (in_array('remoteok', $activeSources, true)) {
+                $calls['remoteok'] = $pool->as('remoteok')
+                    ->timeout(12)
+                    ->withHeaders(['User-Agent' => 'CalebsCorner/1.0'])
+                    ->get('https://remoteok.com/api');
+            }
+
+            if (in_array('himalayas', $activeSources, true)) {
+                $calls['himalayas'] = $pool->as('himalayas')
+                    ->timeout(12)
+                    ->withHeaders(['User-Agent' => 'CalebsCorner/1.0'])
+                    ->get('https://himalayas.app/jobs/api', [
+                        'limit' => 50,
+                    ]);
+            }
+
+            if (in_array('weworkremotely', $activeSources, true)) {
+                $calls['weworkremotely'] = $pool->as('weworkremotely')
+                    ->timeout(12)
+                    ->withHeaders(['User-Agent' => 'CalebsCorner/1.0'])
+                    ->get('https://weworkremotely.com/remote-jobs.rss');
+            }
+
+            if (in_array('workingnomads', $activeSources, true)) {
+                $calls['workingnomads'] = $pool->as('workingnomads')
+                    ->timeout(12)
+                    ->withHeaders(['User-Agent' => 'CalebsCorner/1.0'])
+                    ->get('https://www.workingnomads.com/api/exposed_jobs/');
+            }
+
+            if (in_array('duckduckgo', $activeSources, true)) {
+                $calls['duckduckgo'] = $pool->as('duckduckgo')
+                    ->timeout(12)
+                    ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'])
+                    ->get('https://html.duckduckgo.com/html/', [
+                        'q' => $webQuery,
+                    ]);
+            }
+
             if (in_array('serper', $activeSources, true) && $serperKey !== '') {
                 $calls['serper'] = $pool->as('serper')
                     ->timeout(12)
@@ -161,12 +217,17 @@ class JobSearchService
                 'remotive' => $this->parseRemotive((array) $response->json('jobs', [])),
                 'jobicy' => $this->parseJobicy((array) $response->json('jobs', [])),
                 'arbeitnow' => $this->parseArbeitnow((array) $response->json('data', [])),
+                'remoteok' => $this->parseRemoteOk((array) $response->json()),
+                'himalayas' => $this->parseHimalayas((array) $response->json('jobs', [])),
+                'weworkremotely' => $this->parseWeWorkRemotely($response->body()),
+                'workingnomads' => $this->parseWorkingNomads((array) $response->json()),
+                'duckduckgo' => $this->parseDuckDuckGo($response->body(), $normalizedLocation, $remoteOnly),
                 'serper' => $this->parseSerper((array) $response->json('organic', []), $normalizedLocation, $remoteOnly),
                 'tavily' => $this->parseTavily((array) $response->json('results', []), $normalizedLocation, $remoteOnly),
                 default => [],
             };
 
-            $filtered = in_array($src, ['serper', 'tavily'], true)
+            $filtered = in_array($src, ['duckduckgo', 'serper', 'tavily'], true)
                 ? $parsed
                 : array_values(array_filter(
                     $parsed,
@@ -382,6 +443,239 @@ class JobSearchService
     }
 
     /**
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseRemoteOk(array $items): array
+    {
+        $jobs = [];
+        foreach ($items as $item) {
+            if (! is_array($item) || empty($item['url']) || empty($item['position'])) {
+                continue;
+            }
+            $salaryMin = isset($item['salary_min']) && is_numeric($item['salary_min']) ? (int) $item['salary_min'] : 0;
+            $salaryMax = isset($item['salary_max']) && is_numeric($item['salary_max']) ? (int) $item['salary_max'] : 0;
+            $salary = '';
+            if ($salaryMin > 0 && $salaryMax > 0) {
+                $salary = '$'.number_format($salaryMin).' - $'.number_format($salaryMax);
+            } elseif ($salaryMin > 0) {
+                $salary = '$'.number_format($salaryMin).'+';
+            }
+
+            $fullText = $this->stripToPlainText((string) ($item['description'] ?? ''));
+            $jobs[] = [
+                'title' => trim((string) $item['position']),
+                'company' => trim((string) ($item['company'] ?? 'Unknown Company')) ?: 'Unknown Company',
+                'location' => trim((string) ($item['location'] ?? 'Remote')) ?: 'Remote',
+                'url' => trim((string) $item['url']),
+                'source' => 'remoteok',
+                'remote' => true,
+                'job_type' => '',
+                'salary' => $salary,
+                'tags' => array_values(array_slice(array_filter(array_map('strval', (array) ($item['tags'] ?? []))), 0, 5)),
+                'published_at' => $this->normalizeDate($item['date'] ?? null),
+                'summary' => $this->excerpt($fullText),
+                '_search_text' => $fullText,
+            ];
+        }
+
+        return $jobs;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseHimalayas(array $items): array
+    {
+        $jobs = [];
+        foreach ($items as $item) {
+            $url = trim((string) ($item['applicationLink'] ?? $item['guid'] ?? ''));
+            $title = trim((string) ($item['title'] ?? ''));
+            if ($url === '' || $title === '') {
+                continue;
+            }
+            $locList = array_filter(array_map('strval', (array) ($item['locationRestrictions'] ?? [])));
+            $location = $locList !== [] ? implode(', ', array_slice($locList, 0, 3)) : 'Worldwide';
+            $minSal = isset($item['minSalary']) && is_numeric($item['minSalary']) ? (int) $item['minSalary'] : 0;
+            $maxSal = isset($item['maxSalary']) && is_numeric($item['maxSalary']) ? (int) $item['maxSalary'] : 0;
+            $currency = trim((string) ($item['currency'] ?? 'USD')) ?: 'USD';
+            $salary = ($minSal > 0 && $maxSal > 0) ? "{$currency} ".number_format($minSal).' - '.number_format($maxSal) : '';
+            $pubDate = isset($item['pubDate']) && is_numeric($item['pubDate'])
+                ? gmdate('Y-m-d', (int) $item['pubDate'])
+                : $this->normalizeDate($item['pubDate'] ?? null);
+            $fullText = $this->stripToPlainText((string) ($item['description'] ?? $item['excerpt'] ?? ''));
+
+            $jobs[] = [
+                'title' => $title,
+                'company' => trim((string) ($item['companyName'] ?? 'Unknown Company')) ?: 'Unknown Company',
+                'location' => $location,
+                'url' => $url,
+                'source' => 'himalayas',
+                'remote' => true,
+                'job_type' => trim((string) ($item['employmentType'] ?? '')),
+                'salary' => $salary,
+                'tags' => array_values(array_slice(array_filter(array_map('strval', (array) ($item['categories'] ?? []))), 0, 5)),
+                'published_at' => $pubDate,
+                'summary' => $this->excerpt($this->stripToPlainText((string) ($item['excerpt'] ?? $fullText))),
+                '_search_text' => $fullText,
+            ];
+        }
+
+        return $jobs;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseWeWorkRemotely(string $xmlBody): array
+    {
+        if (trim($xmlBody) === '') {
+            return [];
+        }
+
+        $prev = libxml_use_internal_errors(true);
+        $xml = @simplexml_load_string($xmlBody);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+
+        if (! $xml || ! isset($xml->channel->item)) {
+            return [];
+        }
+
+        $jobs = [];
+        foreach ($xml->channel->item as $item) {
+            $rawTitle = trim((string) $item->title);
+            $url = trim((string) $item->link);
+            if ($rawTitle === '' || $url === '') {
+                continue;
+            }
+
+            $company = 'Unknown Company';
+            $title = $rawTitle;
+            if (str_contains($rawTitle, ':')) {
+                [$coPart, $titlePart] = explode(':', $rawTitle, 2);
+                if (trim($coPart) !== '' && trim($titlePart) !== '') {
+                    $company = trim($coPart);
+                    $title = trim($titlePart);
+                }
+            }
+
+            $fullText = $this->stripToPlainText((string) $item->description);
+            $region = trim((string) ($item->region ?? ''));
+            $category = trim((string) ($item->category ?? ''));
+
+            $jobs[] = [
+                'title' => $title,
+                'company' => $company,
+                'location' => $region !== '' ? $region : 'Remote',
+                'url' => $url,
+                'source' => 'weworkremotely',
+                'remote' => true,
+                'job_type' => '',
+                'salary' => '',
+                'tags' => $category !== '' ? [$category] : [],
+                'published_at' => $this->normalizeDate((string) $item->pubDate),
+                'summary' => $this->excerpt($fullText),
+                '_search_text' => $fullText,
+            ];
+        }
+
+        return $jobs;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseWorkingNomads(array $items): array
+    {
+        $jobs = [];
+        foreach ($items as $item) {
+            if (! is_array($item) || empty($item['url']) || empty($item['title'])) {
+                continue;
+            }
+            $rawTags = $item['tags'] ?? [];
+            $tags = is_string($rawTags)
+                ? array_values(array_filter(array_map('trim', explode(',', $rawTags))))
+                : array_values(array_filter(array_map('strval', (array) $rawTags)));
+            $fullText = $this->stripToPlainText((string) ($item['description'] ?? ''));
+
+            $jobs[] = [
+                'title' => trim((string) $item['title']),
+                'company' => trim((string) ($item['company_name'] ?? 'Unknown Company')) ?: 'Unknown Company',
+                'location' => trim((string) ($item['location'] ?? 'Remote')) ?: 'Remote',
+                'url' => trim((string) $item['url']),
+                'source' => 'workingnomads',
+                'remote' => true,
+                'job_type' => trim((string) ($item['category_name'] ?? '')),
+                'salary' => '',
+                'tags' => array_slice($tags, 0, 5),
+                'published_at' => $this->normalizeDate($item['pub_date'] ?? null),
+                'summary' => $this->excerpt($fullText),
+                '_search_text' => $fullText,
+            ];
+        }
+
+        return $jobs;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseDuckDuckGo(string $html, string $location, bool $remoteOnly): array
+    {
+        if (trim($html) === '') {
+            return [];
+        }
+
+        preg_match_all('/<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>(.*?)<\/a>/is', $html, $links, PREG_SET_ORDER);
+        preg_match_all('/<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>(.*?)<\/a>/is', $html, $snippets);
+
+        $jobs = [];
+        foreach ($links as $idx => $match) {
+            $rawHref = html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $url = $rawHref;
+            if (str_contains($rawHref, 'uddg=')) {
+                parse_str((string) parse_url($rawHref, PHP_URL_QUERY), $qs);
+                if (! empty($qs['uddg'])) {
+                    $url = (string) $qs['uddg'];
+                }
+            } elseif (str_starts_with($rawHref, '//')) {
+                $url = 'https:'.$rawHref;
+            }
+
+            if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+                continue;
+            }
+
+            $title = trim($this->stripToPlainText($match[2]));
+            if ($title === '') {
+                continue;
+            }
+
+            $host = preg_replace('/^www\./i', '', (string) parse_url($url, PHP_URL_HOST)) ?: 'Web';
+            $snippet = $this->stripToPlainText((string) ($snippets[1][$idx] ?? ''));
+
+            $jobs[] = [
+                'title' => $title,
+                'company' => $host,
+                'location' => $location !== '' ? $location : ($remoteOnly ? 'Remote' : 'Web'),
+                'url' => $url,
+                'source' => 'duckduckgo',
+                'remote' => $remoteOnly,
+                'job_type' => '',
+                'salary' => '',
+                'tags' => [],
+                'published_at' => null,
+                'summary' => $this->excerpt($snippet),
+            ];
+        }
+
+        return array_slice($jobs, 0, 15);
+    }
+
+    /**
      * @param  array<string, mixed>  $job
      * @param  array<int, string>  $tokens
      */
@@ -392,8 +686,19 @@ class JobSearchService
         }
 
         if ($location !== '') {
-            $locHaystack = strtolower($job['location'].' '.($job['remote'] ? 'remote worldwide anywhere' : ''));
-            if (! str_contains($locHaystack, strtolower($location))) {
+            $jobLoc = strtolower((string) ($job['location'] ?? ''));
+            $needle = strtolower($location);
+            $matchedLocation = str_contains($jobLoc, $needle);
+
+            if (! $matchedLocation && ! empty($job['remote'])) {
+                if (preg_match('/\b(worldwide|anywhere|global)\b/i', $jobLoc) === 1) {
+                    $matchedLocation = true;
+                } elseif ($this->isAfricanLocation($location) && preg_match('/\b(africa|emea)\b/i', $jobLoc) === 1) {
+                    $matchedLocation = true;
+                }
+            }
+
+            if (! $matchedLocation) {
                 return false;
             }
         }
@@ -416,6 +721,36 @@ class JobSearchService
         }
 
         return true;
+    }
+
+    private function isAfricanLocation(string $location): bool
+    {
+        $needle = strtolower(trim($location));
+        if ($needle === '') {
+            return false;
+        }
+
+        $africanCountries = [
+            'algeria', 'angola', 'benin', 'botswana', 'burkina faso', 'burundi',
+            'cabo verde', 'cape verde', 'cameroon', 'central african republic', 'chad',
+            'comoros', 'congo', 'democratic republic of the congo', 'drc', 'djibouti',
+            'egypt', 'equatorial guinea', 'eritrea', 'eswatini', 'swaziland', 'ethiopia',
+            'gabon', 'gambia', 'ghana', 'guinea', 'guinea-bissau', 'ivory coast',
+            'cote d\'ivoire', 'kenya', 'lesotho', 'liberia', 'libya', 'madagascar',
+            'malawi', 'mali', 'mauritania', 'mauritius', 'morocco', 'mozambique',
+            'namibia', 'niger', 'nigeria', 'rwanda', 'sao tome and principe',
+            'senegal', 'seychelles', 'sierra leone', 'somalia', 'south africa',
+            'south sudan', 'sudan', 'tanzania', 'togo', 'tunisia', 'uganda',
+            'zambia', 'zimbabwe', 'africa',
+        ];
+
+        foreach ($africanCountries as $country) {
+            if ($needle === $country || str_contains($needle, $country)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

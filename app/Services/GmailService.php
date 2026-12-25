@@ -169,6 +169,27 @@ class GmailService
     }
 
     /**
+     * Fetch a Gmail thread's messages with metadata headers for reply/bounce inspection.
+     *
+     * @return array<string, mixed>
+     */
+    public function getThread(ConnectedEmail $account, string $threadId): array
+    {
+        $token = $this->ensureValidToken($account);
+
+        $response = Http::timeout(15)
+            ->withToken($token)
+            ->get(self::API_BASE.'/threads/'.urlencode($threadId), [
+                'format' => 'metadata',
+                'metadataHeaders' => ['From', 'To', 'Subject', 'Date', 'Auto-Submitted', 'Precedence'],
+            ]);
+
+        $response->throw();
+
+        return (array) $response->json();
+    }
+
+    /**
      * @return array{id: ?string, thread_id: ?string}
      */
     public function createDraft(

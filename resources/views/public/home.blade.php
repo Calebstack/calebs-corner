@@ -11,7 +11,7 @@
     <div class="container">
         <div class="row align-items-center g-5">
             <div class="col-lg-7">
-                <span class="status-chip reveal"><span class="ping"></span> The corner is open &middot; come on in</span>
+                <span class="status-chip reveal"><span class="ping"></span> The corner is open &middot; come on in @if (config('app.holiday_mode', true)) <span id="holiday-nye-countdown" class="ms-1"></span>@endif</span>
 
                 <h1 class="hero-name" aria-label="Caleb">
                     @foreach ($letters as $i => $ch)<span class="ch" style="--i:{{ $i }}">{{ $ch }}</span>@endforeach
@@ -23,6 +23,9 @@
                 <div class="d-flex flex-wrap align-items-center gap-3 reveal" style="--d:250ms">
                     <a class="btn-ink" href="{{ route('public.about') }}">Meet the human <i class="bi bi-arrow-right"></i></a>
                     <span class="vip-sign"><i class="bi bi-door-closed-fill"></i> No login for you guys. VIP only.</span>
+                    @if (config('app.holiday_mode', true))
+                        <button type="button" class="holiday-gift" data-gift-id="1" aria-label="Open Christmas gift 1"></button>
+                    @endif
                 </div>
             </div>
 
@@ -37,6 +40,15 @@
                         <div class="watermark">@include('partials.logo', ['size' => 120])</div>
                         <img src="{{ asset('images/caleb.jpg') }}" alt="Caleb" onerror="this.style.display='none'">
                     </div>
+                    @if (config('app.holiday_mode', true))
+                        <button type="button" class="holiday-santa-hat" data-holiday-santa-hat aria-label="Drag or tap Santa hat" title="Drag me onto Caleb!">
+                            <svg viewBox="0 0 120 96" width="84" height="68" aria-hidden="true">
+                                <path d="M18 68 C24 26, 62 8, 98 30 C82 40, 78 52, 82 68 Z" fill="#e63e22" stroke="#17150f" stroke-width="4" stroke-linejoin="round"/>
+                                <rect x="10" y="64" width="78" height="18" rx="9" fill="#ffffff" stroke="#17150f" stroke-width="4"/>
+                                <circle cx="101" cy="34" r="11" fill="#ffffff" stroke="#17150f" stroke-width="4"/>
+                            </svg>
+                        </button>
+                    @endif
                     <span class="sticker s1"><i class="bi bi-cup-hot-fill" style="color:var(--co-coral-ink)"></i> Powered by coffee</span>
                     <span class="sticker s2"><i class="bi bi-brush-fill"></i> Pixel perfectionist</span>
                     <span class="sticker s3"><i class="bi bi-lightning-charge-fill"></i> Ships things</span>
@@ -80,6 +92,9 @@
                     </div>
                 </div>
                 <div><span class="bt-ico"><i class="bi bi-code-slash"></i></span><h3>Where code gets written</h3><p>Late-night PHP, tidy databases and the occasional victory dance when the tests finally pass.</p></div>
+                @if (config('app.holiday_mode', true))
+                    <div class="mt-2"><button type="button" class="holiday-gift" data-gift-id="2" aria-label="Open Christmas gift 2"></button></div>
+                @endif
             </article>
 
             <article class="bt bt-design reveal" style="--d:80ms">
@@ -126,7 +141,12 @@
             <span class="eyebrow" style="color:rgba(251,248,242,.6)">Curious?</span>
             <h2 class="mt-2">Want the full backstory?</h2>
             <p>Where I studied, what I've built, and a few embarrassingly honest fun facts.</p>
-            <a class="btn-ink" href="{{ route('public.about') }}">Read about Caleb <i class="bi bi-arrow-right"></i></a>
+            <div class="d-inline-flex align-items-center gap-3 flex-wrap justify-content-center">
+                <a class="btn-ink" href="{{ route('public.about') }}">Read about Caleb <i class="bi bi-arrow-right"></i></a>
+                @if (config('app.holiday_mode', true))
+                    <button type="button" class="holiday-gift" data-gift-id="3" aria-label="Open Christmas gift 3"></button>
+                @endif
+            </div>
         </div>
     </div>
 </section>

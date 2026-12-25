@@ -54,6 +54,8 @@ return [
 
     'public_noindex' => (bool) env('PUBLIC_NOINDEX', true),
 
+    'holiday_mode' => (bool) env('HOLIDAY_MODE', true),
+
     'url' => env('APP_URL', 'http://localhost'),
 
     /*

@@ -183,6 +183,18 @@ class LeadsController extends Controller
         return redirect()->route('leads.index')->with('success', 'Lead deleted.');
     }
 
+    public function bulkDestroy(Request $request)
+    {
+        $ids = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ])['ids'];
+
+        $deleted = Lead::whereIn('id', $ids)->delete();
+
+        return back()->with('success', "Deleted {$deleted} lead(s).");
+    }
+
     public function exportPdf(Request $request)
     {
         $ids = $request->validate([

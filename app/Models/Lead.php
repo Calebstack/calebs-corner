@@ -46,6 +46,10 @@ class Lead extends Model
      */
     public function sourceUrl(): ?string
     {
+        if ($this->source === 'wikidata' && $this->osm_id) {
+            return 'https://www.wikidata.org/wiki/'.urlencode(trim($this->osm_id));
+        }
+
         if ($this->source === 'osm' && $this->osm_id) {
             $id = trim($this->osm_id);
             if (preg_match('/^(node|way|relation)\/\d+$/', $id)) {

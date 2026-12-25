@@ -7,7 +7,10 @@
     @endif
     <title>{{ $title ?? "Caleb's Corner" }}</title>
 </head>
-<body class="public-body d-flex flex-column min-vh-100">
+@php
+    $isHoliday = config('app.holiday_mode', true) && request()->routeIs('public.home', 'public.about');
+@endphp
+<body class="public-body d-flex flex-column min-vh-100 {{ $isHoliday ? 'is-holiday' : '' }}">
 <header class="co-pubnav">
     <div class="container inner">
         @include('partials.brand', ['size' => 38, 'tag' => 'Est. 2026', 'href' => route('public.home')])
@@ -29,9 +32,15 @@
         </div>
     </div>
 </header>
+@if ($isHoliday)
+    <div id="holiday-lights" class="holiday-lights" aria-hidden="true"></div>
+@endif
 
 <main class="flex-grow-1">
     @yield('content')
+    @if ($isHoliday)
+        @include('partials.holiday')
+    @endif
 </main>
 
 <footer class="co-footer">

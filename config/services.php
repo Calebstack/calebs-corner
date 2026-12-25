@@ -49,4 +49,8 @@ return [
         'key' => env('TAVILY_API_KEY'),
     ],
 
+    'cron' => [
+        'token' => env('CRON_TOKEN'),
+    ],
+
 ];

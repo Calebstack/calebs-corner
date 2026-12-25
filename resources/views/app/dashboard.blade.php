@@ -113,6 +113,46 @@
 
         <div class="col-lg-5">
             <div class="card panel-lg mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="section-title mb-0"><span class="ico is-coral"><i class="bi bi-gift-fill"></i></span> Visitor Christmas notes</h2>
+                    @if ($unreadHolidayNotes > 0)
+                        <span class="badge rounded-pill text-bg-danger">{{ $unreadHolidayNotes }} new</span>
+                    @endif
+                </div>
+                @forelse ($holidayNotes as $note)
+                    <div class="mini-row align-items-start gap-2 {{ $note->is_read ? 'opacity-75' : '' }}">
+                        <div class="flex-grow-1" style="min-width:0">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span>{{ $note->stamp }}</span>
+                                <strong class="small">{{ $note->name ?? 'Mystery Visitor' }}</strong>
+                                <span class="badge text-bg-light border" style="font-size:.68rem">{{ $note->page }}</span>
+                                <span class="small text-muted-cc">{{ $note->created_at->diffForHumans() }}</span>
+                            </div>
+                            <p class="small mb-0 mt-1" style="word-break:break-word">{{ $note->message }}</p>
+                        </div>
+                        <div class="d-flex gap-1 flex-shrink-0">
+                            <form method="POST" action="{{ route('holiday-notes.read', $note) }}">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="{{ $note->is_read ? 'Mark unread' : 'Mark read' }}">
+                                    <i class="bi {{ $note->is_read ? 'bi-envelope' : 'bi-check2' }}"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('holiday-notes.destroy', $note) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete note">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @empty
+                    <p class="small text-muted-cc mb-0">No holiday notes yet. Visitors can drop one from Home or About!</p>
+                @endforelse
+            </div>
+
+            <div class="card panel-lg mb-3">
                 <h2 class="section-title"><span class="ico is-butter"><i class="bi bi-bell"></i></span> Due follow-ups</h2>
                 @forelse ($dueReminders as $reminder)
                     <div class="mini-row">

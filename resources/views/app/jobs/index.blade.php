@@ -19,7 +19,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h2 class="section-title mb-0"><span class="ico is-coral"><i class="bi bi-search"></i></span> Search jobs by keyword</h2>
         <small class="text-muted-cc" style="font-family:var(--font-mono);font-size:.72rem">
-            Remotive · Jobicy · Arbeitnow
+            Remotive · Jobicy · Arbeitnow · RemoteOK · Himalayas · We Work Remotely · Working Nomads · Web Search
             @if ($hasSerper) · Serper @endif
             @if ($hasTavily) · Tavily @endif
         </small>
@@ -47,6 +47,11 @@
                 <option value="remotive">Remotive</option>
                 <option value="jobicy">Jobicy</option>
                 <option value="arbeitnow">Arbeitnow</option>
+                <option value="remoteok">RemoteOK</option>
+                <option value="himalayas">Himalayas</option>
+                <option value="weworkremotely">We Work Remotely</option>
+                <option value="workingnomads">Working Nomads</option>
+                <option value="duckduckgo">Web Search (DuckDuckGo)</option>
                 <option value="serper" @disabled(! $hasSerper)>Serper (Google Search){{ $hasSerper ? '' : ' — add key' }}</option>
                 <option value="tavily" @disabled(! $hasTavily)>Tavily (Web Search){{ $hasTavily ? '' : ' — add key' }}</option>
             </select>
@@ -82,32 +87,6 @@
             </div>
         </div>
         <div id="job-search-results" class="d-grid gap-2" style="max-height: 460px; overflow-y: auto;"></div>
-    </div>
-</div>
-
-<div class="row g-3 mb-4">
-    <div class="col-lg-5">
-        <div class="card panel h-100">
-            <h2 class="section-title"><span class="ico is-blue"><i class="bi bi-link-45deg"></i></span> Paste job link (AI extract)</h2>
-            <form class="d-flex gap-2" method="POST" action="{{ route('jobs.extract.url') }}">
-                @csrf
-                <input name="url" type="url" class="form-control form-control-sm" placeholder="https://..." required>
-                <button class="btn btn-primary btn-sm text-nowrap" type="submit">Extract &amp; Save</button>
-            </form>
-        </div>
-    </div>
-    <div class="col-lg-7">
-        <div class="card panel h-100">
-            <h2 class="section-title"><span class="ico is-green"><i class="bi bi-plus-lg"></i></span> Add job manually</h2>
-            <form class="row g-2" method="POST" action="{{ route('jobs.store') }}">
-                @csrf
-                <div class="col-md-3"><input name="title" class="form-control form-control-sm" placeholder="Title" required></div>
-                <div class="col-md-3"><input name="company" class="form-control form-control-sm" placeholder="Company" required></div>
-                <div class="col-md-2"><input name="location" class="form-control form-control-sm" placeholder="Location"></div>
-                <div class="col-md-2"><input name="url" type="url" class="form-control form-control-sm" placeholder="Job URL" required></div>
-                <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100" type="submit">Save</button></div>
-            </form>
-        </div>
     </div>
 </div>
 

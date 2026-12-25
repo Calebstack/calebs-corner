@@ -6,16 +6,38 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\EmailsController;
 use App\Http\Controllers\FilesController;
 use App\Http\Controllers\GmailController;
+use App\Http\Controllers\HolidayNoteController;
 use App\Http\Controllers\JobsController;
 use App\Http\Controllers\LeadsController;
 use App\Http\Controllers\PendingActionController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\VoiceController;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 // Public read-only landing site
 Route::view('/', 'public.home')->name('public.home');
 Route::view('/about', 'public.about')->name('public.about');
+Route::post('/holiday-notes', [HolidayNoteController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('holiday-notes.store');
+
+// External cron trigger for sleeping hosts
+Route::get('/cron/{token}', function (string $token) {
+    $expected = (string) config('services.cron.token', '');
+    if ($expected === '' || ! hash_equals($expected, $token)) {
+        abort(404);
+    }
+
+    $repliesExit = Artisan::call('app:check-replies');
+    $followupsExit = Artisan::call('app:process-followups');
+
+    return response()->json([
+        'ok' => $repliesExit === 0 && $followupsExit === 0,
+        'replies_exit' => $repliesExit,
+        'followups_exit' => $followupsExit,
+    ]);
+})->middleware('throttle:10,1')->name('cron.run');
 
 // Single-user authentication (no registration, no password reset)
 Route::view('/login', 'auth.login')->middleware('guest')->name('login');
@@ -31,6 +53,8 @@ Route::post('/logout', function () {
 // Authenticated workspace
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::patch('/holiday-notes/{holidayNote}/read', [HolidayNoteController::class, 'markRead'])->name('holiday-notes.read');
+    Route::delete('/holiday-notes/{holidayNote}', [HolidayNoteController::class, 'destroy'])->name('holiday-notes.destroy');
     Route::get('/home', [AssistantController::class, 'index'])->name('home');
     Route::post('/assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:20,1')->name('assistant.messages');
     Route::get('/assistant/attachments/{file}', [AssistantController::class, 'attachment'])->where('file', '[A-Za-z0-9._-]+')->name('assistant.attachment');
@@ -54,6 +78,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/leads/search-osm', [LeadsController::class, 'searchOsm'])->middleware('throttle:15,1')->name('leads.search.osm');
     Route::post('/leads/extract-url', [LeadsController::class, 'extractFromUrl'])->middleware('throttle:15,1')->name('leads.extract.url');
     Route::post('/leads/export/pdf', [LeadsController::class, 'exportPdf'])->name('leads.export.pdf');
+    Route::post('/leads/bulk-delete', [LeadsController::class, 'bulkDestroy'])->name('leads.bulk.destroy');
     Route::get('/leads/{lead}', [LeadsController::class, 'show'])->name('leads.show');
     Route::patch('/leads/{lead}', [LeadsController::class, 'update'])->name('leads.update');
     Route::post('/leads/{lead}/mark-messaged', [LeadsController::class, 'markMessaged'])->name('leads.mark.messaged');

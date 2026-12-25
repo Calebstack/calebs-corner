@@ -1,0 +1,597 @@
+/* ==========================================================================
+   Caleb's Corner — 5-Day Christmas Layer (Home & About only)
+   Mobile-first, touch-friendly, zero-impact when body.is-holiday is absent.
+   ========================================================================== */
+
+body.is-holiday {
+    padding-bottom: 5.5rem;
+}
+
+/* Falling Snow Canvas */
+#holiday-snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 40;
+}
+
+/* Fairy Lights Strand */
+.holiday-lights {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    padding: 0 0.5rem;
+    height: 28px;
+    overflow: hidden;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(23, 21, 15, 0.04), transparent);
+}
+
+.holiday-lights::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: -2%;
+    right: -2%;
+    height: 18px;
+    border-bottom: 2px solid rgba(23, 21, 15, 0.28);
+    border-radius: 50%;
+}
+
+.holiday-bulb {
+    pointer-events: auto;
+    position: relative;
+    width: 12px;
+    height: 16px;
+    margin-top: 6px;
+    border-radius: 50% 50% 55% 55%;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    background: var(--bulb-color, #ff5b3a);
+    box-shadow: 0 0 8px var(--bulb-color, #ff5b3a);
+    transform-origin: top center;
+    animation: holiday-twinkle var(--twinkle-dur, 2.2s) ease-in-out infinite alternate;
+    animation-delay: var(--twinkle-delay, 0s);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.holiday-bulb::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 3px;
+    width: 6px;
+    height: 5px;
+    background: #2c2820;
+    border-radius: 2px 2px 0 0;
+}
+
+.holiday-bulb.is-popped {
+    animation: holiday-swing 0.7s ease;
+    box-shadow: 0 0 18px 4px var(--bulb-color, #ffd65a);
+    transform: scale(1.35);
+}
+
+@keyframes holiday-twinkle {
+    0% { opacity: 0.55; filter: brightness(0.9); }
+    100% { opacity: 1; filter: brightness(1.25); }
+}
+
+@keyframes holiday-swing {
+    0% { transform: rotate(0deg) scale(1.35); }
+    25% { transform: rotate(22deg) scale(1.3); }
+    50% { transform: rotate(-18deg) scale(1.2); }
+    75% { transform: rotate(10deg) scale(1.1); }
+    100% { transform: rotate(0deg) scale(1); }
+}
+
+/* Snow Caps on Nav Pill & Cards (Roll-off on touch/hover) */
+body.is-holiday .co-pill,
+body.is-holiday .bento .bt,
+body.is-holiday .fun-card,
+body.is-holiday .tool-card,
+body.is-holiday .cta-band,
+body.is-holiday .arena {
+    position: relative;
+}
+
+.holiday-snowcap {
+    position: absolute;
+    top: -5px;
+    left: 10px;
+    right: 10px;
+    height: 11px;
+    pointer-events: none;
+    z-index: 5;
+    border-radius: 999px;
+    background: radial-gradient(circle at 12% 70%, #ffffff 7px, transparent 7.5px),
+                radial-gradient(circle at 28% 60%, #ffffff 9px, transparent 9.5px),
+                radial-gradient(circle at 48% 68%, #ffffff 8px, transparent 8.5px),
+                radial-gradient(circle at 67% 58%, #ffffff 9px, transparent 9.5px),
+                radial-gradient(circle at 86% 70%, #ffffff 7px, transparent 7.5px),
+                linear-gradient(to bottom, #ffffff, #eef5ff);
+    box-shadow: 0 3px 6px rgba(30, 50, 90, 0.08);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.holiday-snowcap.is-rolled {
+    transform: translateY(6px) scaleY(0.35);
+    opacity: 0.25;
+}
+
+/* Rolling Snowball Particle */
+.holiday-roller {
+    position: fixed;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff, #dce9ff);
+    box-shadow: 0 2px 6px rgba(20, 40, 80, 0.18);
+    pointer-events: none;
+    z-index: 60;
+}
+
+/* Snowball Fight Mode */
+body.is-snowball-mode {
+    cursor: crosshair;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.holiday-snowball-proj {
+    position: fixed;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffffff, #cfe2ff);
+    box-shadow: 0 4px 12px rgba(25, 55, 110, 0.28);
+    pointer-events: none;
+    z-index: 70;
+}
+
+.holiday-splat {
+    position: fixed;
+    width: 36px;
+    height: 36px;
+    margin: -18px 0 0 -18px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 20%, rgba(210, 232, 255, 0.65) 55%, transparent 72%);
+    pointer-events: none;
+    z-index: 69;
+    animation: holiday-splat-pop 0.48s ease-out forwards;
+}
+
+@keyframes holiday-splat-pop {
+    0% { transform: scale(0.4); opacity: 1; }
+    100% { transform: scale(1.9); opacity: 0; }
+}
+
+.holiday-hit-chip {
+    position: fixed;
+    transform: translate(-50%, -100%);
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: #17150f;
+    color: #fbf8f2;
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 75;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+    animation: holiday-chip-float 1.1s ease-out forwards;
+}
+
+@keyframes holiday-chip-float {
+    0% { opacity: 0; transform: translate(-50%, -60%) scale(0.85); }
+    20% { opacity: 1; transform: translate(-50%, -115%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -175%) scale(0.95); }
+}
+
+.is-snow-hit {
+    animation: holiday-wobble 0.42s ease;
+}
+
+@keyframes holiday-wobble {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-3deg) scale(0.97); }
+    60% { transform: rotate(3deg) scale(1.02); }
+}
+
+/* Scavenger Hunt Gift Boxes */
+.holiday-gift {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    border: 2px solid #17150f;
+    background: linear-gradient(135deg, #ff5b3a, #e63e22);
+    color: #fff;
+    font-size: 1.25rem;
+    box-shadow: 0 4px 0 #17150f;
+    cursor: pointer;
+    position: relative;
+    z-index: 12;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.2s ease;
+    animation: holiday-gift-bob 2.4s ease-in-out infinite;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.holiday-gift:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #17150f;
+}
+
+.holiday-gift.is-found {
+    background: linear-gradient(135deg, #1f8a63, #176c4d);
+    animation: none;
+    opacity: 0.85;
+}
+
+.holiday-gift-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffd65a;
+    color: #17150f;
+    border: 1.5px solid #17150f;
+    font-size: 0.65rem;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+}
+
+@keyframes holiday-gift-bob {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-4px) rotate(3deg); }
+}
+
+/* Inline "Leave a Note" Banner */
+.holiday-note-banner {
+    background: linear-gradient(135deg, #fff6e0 0%, #ffe8e1 100%);
+    border: 2px solid #17150f;
+    border-radius: 24px;
+    padding: 1.5rem;
+    box-shadow: 0 6px 0 #17150f;
+}
+
+/* Mobile-First Floating Holiday Dock */
+.holiday-dock {
+    position: fixed;
+    left: 50%;
+    bottom: max(0.85rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem;
+    border-radius: 999px;
+    background: rgba(23, 21, 15, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    max-width: calc(100vw - 1.25rem);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.holiday-dock::-webkit-scrollbar {
+    display: none;
+}
+
+.holiday-dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 40px;
+    padding: 0.4rem 0.78rem;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: #fbf8f2;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.holiday-dock-btn:active {
+    transform: scale(0.95);
+}
+
+.holiday-dock-btn.is-active {
+    background: #ff5b3a;
+    color: #fff;
+}
+
+.holiday-dock-btn.is-note {
+    background: #ffd65a;
+    color: #17150f;
+}
+
+/* Mobile Bottom Sheet Modal (Gifts & Note Form) */
+.holiday-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 18, 28, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 95;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+}
+
+.holiday-sheet-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.holiday-sheet {
+    width: 100%;
+    max-width: 520px;
+    background: #fbf8f2;
+    color: #17150f;
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    border: 2px solid #17150f;
+    border-bottom: 0;
+    padding: 1.25rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+    transform: translateY(100%);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.22);
+}
+
+@media (min-width: 576px) {
+    .holiday-sheet-backdrop {
+        align-items: center;
+        padding: 1rem;
+    }
+    .holiday-sheet {
+        border-radius: 24px;
+        border-bottom: 2px solid #17150f;
+        transform: translateY(20px) scale(0.97);
+    }
+}
+
+.holiday-sheet-backdrop.is-open .holiday-sheet {
+    transform: translateY(0) scale(1);
+}
+
+.holiday-sheet-handle {
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(23, 21, 15, 0.2);
+    margin: 0 auto 0.9rem;
+}
+
+.holiday-stamp-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 2px solid rgba(23, 21, 15, 0.16);
+    background: #fff;
+    font-size: 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.holiday-stamp-btn.is-selected {
+    border-color: #17150f;
+    background: #ffd65a;
+    transform: scale(1.08);
+}
+
+/* Midnight Snowglobe Night Mode */
+body.is-holiday.is-snowglobe {
+    background-color: #0d1526 !important;
+    color: #f3f6ff !important;
+}
+
+body.is-holiday.is-snowglobe .co-pubnav {
+    background: rgba(13, 21, 38, 0.85);
+}
+
+body.is-holiday.is-snowglobe .co-pill {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+body.is-holiday.is-snowglobe .co-pill a {
+    color: #f3f6ff;
+}
+
+body.is-holiday.is-snowglobe .co-pill a.is-active {
+    background: #ff5b3a;
+    color: #fff;
+}
+
+body.is-holiday.is-snowglobe .hero-name,
+body.is-holiday.is-snowglobe .pub-h2,
+body.is-holiday.is-snowglobe h1,
+body.is-holiday.is-snowglobe h2,
+body.is-holiday.is-snowglobe h3,
+body.is-holiday.is-snowglobe .big-fact .num,
+body.is-holiday.is-snowglobe .fact strong {
+    color: #ffffff;
+}
+
+body.is-holiday.is-snowglobe .hero-lead,
+body.is-holiday.is-snowglobe .text-muted-cc,
+body.is-holiday.is-snowglobe .fact small {
+    color: rgba(235, 242, 255, 0.78) !important;
+}
+
+body.is-holiday.is-snowglobe .bento .bt,
+body.is-holiday.is-snowglobe .tl2-card,
+body.is-holiday.is-snowglobe .fact,
+body.is-holiday.is-snowglobe .tool-card,
+body.is-holiday.is-snowglobe .holiday-note-banner {
+    background: rgba(23, 33, 56, 0.9) !important;
+    color: #f3f6ff !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+body.is-holiday.is-snowglobe .fun-card {
+    color: #17150f !important;
+}
+
+body.is-holiday.is-snowglobe .holiday-lights::before {
+    border-bottom-color: rgba(255, 255, 255, 0.35);
+}
+
+/* Confetti Particle */
+.holiday-confetti {
+    position: fixed;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 100;
+}
+
+/* Draggable / Tappable Santa Hat on Photo Arch */
+.holiday-santa-hat {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-8deg);
+    z-index: 15;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: grab;
+    touch-action: none;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.2));
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.holiday-santa-hat:active {
+    cursor: grabbing;
+}
+
+.holiday-santa-hat.is-bounced {
+    animation: holiday-hat-bounce 0.45s ease;
+}
+
+@keyframes holiday-hat-bounce {
+    0%, 100% { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.2)); }
+    50% { filter: drop-shadow(0 12px 16px rgba(255, 91, 58, 0.45)); }
+}
+
+/* Blizzard Shake Flash */
+.holiday-blizzard-banner {
+    position: fixed;
+    top: 4.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 90;
+    background: rgba(23, 21, 15, 0.92);
+    color: #fff;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+/* Catch the Falling Crown Mini-Game */
+.holiday-arcade-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 98;
+    background: radial-gradient(circle at top, #182747 0%, #0b1220 100%);
+    color: #fbf8f2;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.holiday-arcade-hud {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: max(0.85rem, env(safe-area-inset-top)) 1rem 0.75rem;
+    background: rgba(11, 18, 32, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.holiday-arcade-stage {
+    position: relative;
+    width: 100%;
+    height: calc(100% - 64px);
+    overflow: hidden;
+}
+
+.holiday-arcade-item {
+    position: absolute;
+    top: -60px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(4px);
+    font-size: 1.75rem;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.holiday-arcade-item:active {
+    transform: scale(0.9);
+}
+
+.holiday-arcade-result {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    z-index: 10;
+}
+
+.holiday-arcade-card {
+    width: 100%;
+    max-width: 360px;
+    background: #fbf8f2;
+    color: #17150f;
+    border: 2px solid #17150f;
+    border-radius: 24px;
+    padding: 1.5rem;
+    text-align: center;
+    box-shadow: 0 8px 0 #17150f;
+}

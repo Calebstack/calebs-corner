@@ -1,5 +1,6 @@
 import 'bootstrap';
 import { Toast } from 'bootstrap';
+import { initHolidayMode } from './holiday';
 
 window.showToast = (message, variant = 'success') => {
     const container = document.getElementById('toast-container');
@@ -351,4 +352,6 @@ window.addEventListener('DOMContentLoaded', () => {
             btn.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
         });
     });
+
+    initHolidayMode();
 });

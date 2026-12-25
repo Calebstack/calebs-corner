@@ -6,12 +6,12 @@
     <div>
         <span class="eyebrow">Prospecting</span>
         <h1>Leads</h1>
-        <p>OpenStreetMap data is incomplete, so always verify "No website listed - verify".</p>
+        <p>OpenStreetMap &amp; Wikidata records can be incomplete, so always verify "No website listed - verify".</p>
     </div>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-lg-7">
+    <div class="col-12">
         <div class="card panel h-100">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h2 class="section-title mb-0"><span class="ico"><i class="bi bi-geo-alt"></i></span> Discover email leads</h2>
@@ -51,7 +51,7 @@
                 </div>
             </div>
 
-            <div id="osm-niches-status" class="small text-muted-cc mb-2">Pick a country and city to see real niches with email addresses available in OpenStreetMap.</div>
+            <div id="osm-niches-status" class="small text-muted-cc mb-2">Pick a country and city to see real niches with email addresses available in OpenStreetMap &amp; Wikidata.</div>
 
             <form method="POST" action="{{ route('leads.osm.import') }}" id="osm-import-form" class="d-none">
                 @csrf
@@ -85,42 +85,12 @@
             </details>
         </div>
     </div>
-
-    <div class="col-lg-5">
-        <div class="card panel h-100">
-            <h2 class="section-title"><span class="ico is-blue"><i class="bi bi-link-45deg"></i></span> Extract from pasted link</h2>
-            <p class="small text-muted-cc mb-2">Paste a Yelp, Facebook, or business page URL and AI will extract the email and business details.</p>
-            <form method="POST" action="{{ route('leads.extract.url') }}" class="d-flex gap-2 mb-4">
-                @csrf
-                <input class="form-control form-control-sm" type="url" name="url" placeholder="https://..." required>
-                <button class="btn btn-primary btn-sm text-nowrap" type="submit">Extract</button>
-            </form>
-
-            <h2 class="section-title pt-3 border-top"><span class="ico is-green"><i class="bi bi-plus-lg"></i></span> Add lead manually</h2>
-            <form method="POST" action="{{ route('leads.store') }}" class="row g-2">
-                @csrf
-                <div class="col-sm-6"><input class="form-control form-control-sm" name="business_name" placeholder="Business name" required></div>
-                <div class="col-sm-6"><input class="form-control form-control-sm" type="email" name="email" placeholder="Email"></div>
-                <div class="col-sm-5"><input class="form-control form-control-sm" name="niche" placeholder="Niche"></div>
-                <div class="col-sm-4"><input class="form-control form-control-sm" name="city" placeholder="City"></div>
-                <div class="col-sm-3"><button class="btn btn-outline-primary btn-sm w-100" type="submit">Add</button></div>
-            </form>
-        </div>
-    </div>
 </div>
 
 <form class="card panel mb-3 row g-2 align-items-center mx-0" style="padding:.9rem" method="GET" action="{{ route('leads.index') }}">
-    <div class="col-md-3"><input class="form-control form-control-sm" name="search" value="{{ request('search') }}" placeholder="Search business or email"></div>
+    <div class="col-md-4"><input class="form-control form-control-sm" name="search" value="{{ request('search') }}" placeholder="Search business or email"></div>
     <div class="col-md-2"><input class="form-control form-control-sm" name="city" value="{{ request('city') }}" placeholder="City"></div>
-    <div class="col-md-2"><input class="form-control form-control-sm" name="niche" value="{{ request('niche') }}" placeholder="Niche"></div>
-    <div class="col-md-2">
-        <select class="form-select form-select-sm" name="status">
-            <option value="">All statuses</option>
-            @foreach (['new', 'messaged', 'replied', 'closed'] as $st)
-                <option value="{{ $st }}" @selected(request('status') === $st)>{{ ucfirst($st) }}</option>
-            @endforeach
-        </select>
-    </div>
+    <div class="col-md-3"><input class="form-control form-control-sm" name="niche" value="{{ request('niche') }}" placeholder="Niche"></div>
     <div class="col-md-2">
         <select class="form-select form-select-sm" name="email_only">
             <option value="1" @selected($emailOnly)>Email only</option>
@@ -132,14 +102,19 @@
 
 <form method="POST" action="{{ route('leads.export.pdf') }}">
     @csrf
-    <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <label class="form-check small mb-0">
             <input class="form-check-input" type="checkbox" id="select-all-leads">
             <span class="form-check-label fw-semibold">Select all on page</span>
         </label>
-        <button class="btn btn-outline-secondary btn-sm" type="submit">
-            <i class="bi bi-file-earmark-pdf me-1"></i> Export selected PDF
-        </button>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-danger btn-sm" type="submit" formaction="{{ route('leads.bulk.destroy') }}" onclick="return confirm('Delete selected lead(s)?')">
+                <i class="bi bi-trash me-1"></i> Delete selected
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" type="submit">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Export selected PDF
+            </button>
+        </div>
     </div>
 
     <div class="card overflow-hidden mb-3">
@@ -162,7 +137,7 @@
                             <td><input class="form-check-input lead-checkbox" type="checkbox" name="ids[]" value="{{ $lead->id }}"></td>
                             <td>
                                 <a class="lead-name" href="{{ route('leads.show', $lead) }}">{{ $lead->business_name }}</a>
-                                @if ($lead->source === 'osm' && ! $lead->website)
+                                @if (in_array($lead->source, ['osm', 'wikidata'], true) && ! $lead->website)
                                     <div><span class="verify-flag"><i class="bi bi-exclamation-triangle"></i> No website listed - verify</span></div>
                                 @endif
                             </td>
@@ -244,7 +219,7 @@
         listEl.replaceChildren();
         loadBtn.disabled = true;
         refreshBtn.disabled = true;
-        statusEl.textContent = `Scanning OpenStreetMap for email leads in ${city}…`;
+        statusEl.textContent = `Scanning OpenStreetMap & Wikidata for email leads in ${city}…`;
 
         try {
             const params = new URLSearchParams({ city });

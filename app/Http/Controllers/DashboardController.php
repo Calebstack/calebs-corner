@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AiProviderState;
+use App\Models\HolidayNote;
 use App\Models\JobListing;
 use App\Models\Lead;
 use App\Models\OutreachLog;
@@ -88,6 +89,8 @@ class DashboardController extends Controller
             'dueReminders' => Reminder::with('lead')->where('due_at', '<=', now())->where('status', '!=', 'done')->limit(5)->get(),
             'pendingActions' => PendingAction::where('status', 'pending')->count(),
             'providers' => $providers,
+            'holidayNotes' => HolidayNote::latest()->limit(15)->get(),
+            'unreadHolidayNotes' => HolidayNote::where('is_read', false)->count(),
         ]);
     }
 }

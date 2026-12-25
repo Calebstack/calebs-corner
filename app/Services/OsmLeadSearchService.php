@@ -79,7 +79,7 @@ class OsmLeadSearchService
     {
         $normalizedCity = trim($city);
         $radius = max(5000, min(50000, $radiusMeters));
-        $cacheKey = 'osm-discover:v1:'.md5(strtolower($normalizedCity.'|'.$radius));
+        $cacheKey = 'osm-discover:v2:'.md5(strtolower($normalizedCity.'|'.$radius));
 
         if ($forceRefresh) {
             Cache::forget($cacheKey);
@@ -141,7 +141,7 @@ class OsmLeadSearchService
     {
         $normalizedCity = trim($city);
         $radius = max(5000, min(50000, $radiusMeters));
-        $cacheKey = 'osm-discover:v1:'.md5(strtolower($normalizedCity.'|'.$radius));
+        $cacheKey = 'osm-discover:v2:'.md5(strtolower($normalizedCity.'|'.$radius));
 
         $candidates = Cache::get($cacheKey);
         if (! is_array($candidates)) {
@@ -160,8 +160,9 @@ class OsmLeadSearchService
 
         $saved = 0;
         foreach ($filtered as $candidate) {
+            $source = (string) ($candidate['source'] ?? 'osm');
             $lead = Lead::firstOrCreate(
-                ['source' => 'osm', 'osm_id' => $candidate['osm_id']],
+                ['source' => $source, 'osm_id' => $candidate['osm_id']],
                 $candidate
             );
             if ($lead->wasRecentlyCreated) {
@@ -204,12 +205,13 @@ class OsmLeadSearchService
         $lon = (float) $geo[0]['lon'];
 
         $query = sprintf(
-            '[out:json][timeout:20];(nwr["name"]["email"][!"website"][!"contact:website"][!"url"](around:%1$d,%2$F,%3$F);nwr["name"]["contact:email"][!"website"][!"contact:website"][!"url"](around:%1$d,%2$F,%3$F););out center 250;',
+            '[out:json][timeout:20];(nwr["name"]["email"][!"website"][!"contact:website"][!"url"](around:%1$d,%2$F,%3$F);nwr["name"]["contact:email"][!"website"][!"contact:website"][!"url"](around:%1$d,%2$F,%3$F);nwr["name"]["addr:email"][!"website"][!"contact:website"][!"url"](around:%1$d,%2$F,%3$F););out center 500;',
             $radius,
             $lat,
             $lon
         );
 
+        $osmResults = null;
         foreach (self::OVERPASS_ENDPOINTS as $endpoint) {
             try {
                 $overpass = Http::withHeaders([
@@ -220,14 +222,135 @@ class OsmLeadSearchService
 
                 $elements = $overpass->json('elements');
                 if ($overpass->successful() && is_array($elements)) {
-                    return $this->mapDiscoveredElements($elements, $city);
+                    $osmResults = $this->mapDiscoveredElements($elements, $city);
+                    break;
                 }
             } catch (\Throwable) {
                 // Try next mirror
             }
         }
 
-        throw new \RuntimeException('OpenStreetMap servers are temporarily busy. Please try again in a minute.');
+        $wikidataResults = $this->fetchWikidataCandidates($city, $lat, $lon, $radius);
+
+        if ($osmResults === null && $wikidataResults === []) {
+            throw new \RuntimeException('OpenStreetMap servers are temporarily busy. Please try again in a minute.');
+        }
+
+        $merged = $osmResults ?? [];
+        $seenEmails = [];
+        foreach ($merged as $item) {
+            $emailKey = strtolower(trim((string) ($item['email'] ?? '')));
+            if ($emailKey !== '') {
+                $seenEmails[$emailKey] = true;
+            }
+        }
+
+        foreach ($wikidataResults as $item) {
+            $emailKey = strtolower(trim((string) ($item['email'] ?? '')));
+            if ($emailKey === '' || isset($seenEmails[$emailKey])) {
+                continue;
+            }
+            $seenEmails[$emailKey] = true;
+            $merged[] = $item;
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Fetch additional local business/organization email leads without a website from Wikidata SPARQL.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchWikidataCandidates(string $city, float $lat, float $lon, int $radiusMeters): array
+    {
+        $radiusKm = max(5, min(50, (int) round($radiusMeters / 1000)));
+
+        $sparql = sprintf(
+            'SELECT DISTINCT ?item ?itemLabel ?email ?phone ?typeLabel ?address WHERE { '
+            .'SERVICE wikibase:around { ?item wdt:P625 ?location . '
+            .'bd:serviceParam wikibase:center "Point(%F %F)"^^geo:wktLiteral . '
+            .'bd:serviceParam wikibase:radius "%d" . } '
+            .'?item wdt:P968 ?email . '
+            .'FILTER NOT EXISTS { ?item wdt:P856 ?website . } '
+            .'OPTIONAL { ?item wdt:P1329 ?phone . } '
+            .'OPTIONAL { ?item wdt:P6375 ?address . } '
+            .'OPTIONAL { ?item wdt:P31 ?type . ?type rdfs:label ?typeLabel . FILTER(LANG(?typeLabel) = "en") } '
+            .'SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } '
+            .'} LIMIT 250',
+            $lon,
+            $lat,
+            $radiusKm
+        );
+
+        try {
+            $response = Http::withHeaders([
+                'User-Agent' => 'CalebsCorner/1.0 (personal lead finder)',
+                'Accept' => 'application/sparql-results+json',
+            ])->timeout(12)->get('https://query.wikidata.org/sparql', [
+                'format' => 'json',
+                'query' => $sparql,
+            ]);
+
+            if (! $response->successful()) {
+                return [];
+            }
+
+            $bindings = $response->json('results.bindings');
+            if (! is_array($bindings)) {
+                return [];
+            }
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $seenIds = [];
+        $results = [];
+
+        foreach ($bindings as $row) {
+            $itemUri = (string) ($row['item']['value'] ?? '');
+            $qid = basename($itemUri);
+            if (! preg_match('/^Q\d+$/', $qid) || isset($seenIds[$qid])) {
+                continue;
+            }
+
+            $name = trim((string) ($row['itemLabel']['value'] ?? ''));
+            if ($name === '' || preg_match('/^Q\d+$/', $name)) {
+                continue;
+            }
+
+            $rawEmail = trim((string) ($row['email']['value'] ?? ''));
+            $email = preg_replace('/^mailto:/i', '', $rawEmail) ?? $rawEmail;
+            $email = trim($email);
+            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                continue;
+            }
+
+            $rawType = strtolower(trim((string) ($row['typeLabel']['value'] ?? '')));
+            $niche = $rawType !== '' ? preg_replace('/[^a-z0-9]+/', '_', $rawType) : 'business';
+            $niche = trim((string) $niche, '_') ?: 'business';
+
+            if (in_array($niche, self::EXCLUDED_DISCOVERY_NICHES, true)) {
+                continue;
+            }
+
+            $seenIds[$qid] = true;
+
+            $results[] = [
+                'business_name' => $name,
+                'niche' => $niche,
+                'source' => 'wikidata',
+                'osm_id' => $qid,
+                'city' => $city,
+                'address' => trim((string) ($row['address']['value'] ?? '')) ?: null,
+                'phone' => trim((string) ($row['phone']['value'] ?? '')) ?: null,
+                'email' => $email,
+                'facebook_url' => null,
+                'notes' => 'No website listed - verify (Wikidata record).',
+            ];
+        }
+
+        return $results;
     }
 
     /**
@@ -250,13 +373,13 @@ class OsmLeadSearchService
                 continue;
             }
 
-            $email = trim((string) ($tags['email'] ?? $tags['contact:email'] ?? ''));
+            $email = trim((string) ($tags['email'] ?? $tags['contact:email'] ?? $tags['addr:email'] ?? ''));
             if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
                 continue;
             }
 
             $niche = '';
-            foreach (['shop', 'amenity', 'craft', 'office'] as $key) {
+            foreach (['shop', 'amenity', 'craft', 'office', 'tourism', 'leisure', 'healthcare'] as $key) {
                 if (! empty($tags[$key])) {
                     $candidateNiche = strtolower(trim((string) $tags[$key]));
                     if (str_contains($candidateNiche, ';')) {

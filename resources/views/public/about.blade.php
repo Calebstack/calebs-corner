@@ -91,9 +91,14 @@
 
 <section class="pub-section">
     <div class="container">
-        <div class="mb-4 mb-md-5 reveal">
-            <span class="eyebrow">Totally true</span>
-            <h2 class="pub-h2 mt-2">Fun facts, <em>unfiltered</em></h2>
+        <div class="mb-4 mb-md-5 reveal d-flex align-items-center justify-content-between flex-wrap gap-3">
+            <div>
+                <span class="eyebrow">Totally true</span>
+                <h2 class="pub-h2 mt-2 mb-0">Fun facts, <em>unfiltered</em></h2>
+            </div>
+            @if (config('app.holiday_mode', true))
+                <button type="button" class="holiday-gift" data-gift-id="4" aria-label="Open Christmas gift 4"></button>
+            @endif
         </div>
         <div class="row g-4">
             @foreach ($fun as $i => [$bg, $text])
@@ -132,6 +137,11 @@
                         @endforeach
                     </div>
                     <p class="text-center mt-3 mb-0 small" style="color:rgba(251,248,242,.55);font-family:var(--font-mono)">MY DECK &middot; ALLEGEDLY UNBEATABLE</p>
+                    @if (config('app.holiday_mode', true))
+                        <div class="text-center mt-3">
+                            <button type="button" class="holiday-gift" data-gift-id="5" aria-label="Open Christmas gift 5"></button>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

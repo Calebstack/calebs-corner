@@ -32,7 +32,7 @@ class JobsController extends Controller
             'keywords' => ['required', 'string', 'max:120'],
             'location' => ['nullable', 'string', 'max:120'],
             'remote_only' => ['nullable', 'boolean'],
-            'source' => ['nullable', 'in:all,remotive,jobicy,arbeitnow,serper,tavily'],
+            'source' => ['nullable', 'in:'.implode(',', JobSearchService::SOURCES)],
             'refresh' => ['nullable', 'boolean'],
         ]);
 
@@ -41,7 +41,7 @@ class JobsController extends Controller
             $data['location'] ?? null,
             $request->boolean('remote_only'),
             $data['source'] ?? 'all',
-            30,
+            50,
             $request->boolean('refresh')
         );
 

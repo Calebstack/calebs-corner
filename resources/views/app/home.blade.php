@@ -186,10 +186,6 @@
                         <button class="icon-btn" type="button" data-voice-mic title="Speak">
                             <i class="bi bi-mic"></i>
                         </button>
-                        <label class="read-aloud" data-read-aloud-wrap>
-                            <input class="form-check-input" type="checkbox" data-read-aloud>
-                            <span><i class="bi bi-volume-up me-1"></i>Read aloud</span>
-                        </label>
                     </div>
                     <button id="assistant-send-btn" class="btn btn-primary send-btn px-4" type="submit">
                         Send <i class="bi bi-arrow-up-right"></i>
@@ -466,6 +462,17 @@ attachInput?.addEventListener('change', () => {
     renderAttachPreview();
 });
 
+const messageInput = form?.querySelector('[name=message]');
+messageInput?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        const sendBtn = document.getElementById('assistant-send-btn');
+        if (!sendBtn?.disabled) {
+            form.requestSubmit();
+        }
+    }
+});
+
 form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     window.resetVoiceFor?.(form);
@@ -554,9 +561,6 @@ form?.addEventListener('submit', async (event) => {
         }
         if (payload.pending_action) {
             renderPendingActionCard(payload.pending_action);
-        }
-        if (form.querySelector('[data-read-aloud]')?.checked && 'speechSynthesis' in window) {
-            speechSynthesis.speak(new SpeechSynthesisUtterance(replyText));
         }
     } catch (err) {
         thinking.remove();

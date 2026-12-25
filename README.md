@@ -75,3 +75,14 @@ Sensitive local configuration, environment values, installed dependencies, build
 - Improve dashboards, saved views, analytics, and reminders.
 - Improve Gmail draft/reply and account management workflows.
 - Add optional container-based deployment support.
+
+## Scheduled tasks and free external cron setup
+
+Inside Docker, `docker/start.sh` runs `php artisan schedule:work` in the background as `www-data` so scheduled commands (`app:check-replies` every 15 minutes and `app:process-followups` hourly) run automatically while the container is awake.
+
+If your free host puts the web service to sleep when idle, you can trigger reply checks and follow-up drafts from any free external cron service (such as [cron-job.org](https://cron-job.org)):
+
+1. Generate a long random secret (for example `openssl rand -hex 32`) and set `CRON_TOKEN` to that value in your host environment variables (or `.env`). Never commit `CRON_TOKEN` to Git.
+2. In your cron service, create a **GET** job every **15 minutes** pointing to:
+   `https://your-app-domain.com/cron/<YOUR_CRON_TOKEN>`
+3. The endpoint validates the token with `hash_equals` (returning `404` if missing or wrong), runs `app:check-replies` and `app:process-followups` directly, and uses cache locks so overlapping runs do not create duplicate drafts.
