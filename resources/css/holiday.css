@@ -517,12 +517,22 @@ body.is-holiday.is-snowglobe .co-pubnav.is-open .nav-sheet {
 }
 
 body.is-holiday.is-snowglobe .nav-sheet a {
-    color: #f3f6ff;
+    color: #f3f6ff !important;
+    background: rgba(255, 255, 255, 0.08) !important;
 }
 
 body.is-holiday.is-snowglobe .nav-sheet a.is-active {
-    background: #ffd65a;
-    color: #17150f;
+    background: #ffd65a !important;
+    color: #17150f !important;
+}
+
+body.is-holiday.is-snowglobe .nav-sheet a.is-active i {
+    color: #17150f !important;
+}
+
+body.is-holiday.is-snowglobe .nav-sheet a.is-login {
+    background: #ff5b3a !important;
+    color: #ffffff !important;
 }
 
 body.is-holiday.is-snowglobe .co-pill {
@@ -636,6 +646,37 @@ body.is-holiday.is-snowglobe .skill-tag {
     background: rgba(255, 255, 255, 0.12);
     color: #ffffff;
     border-color: rgba(255, 255, 255, 0.24);
+}
+
+body.is-holiday.is-snowglobe .tool-ico {
+    color: #17150f !important;
+    border-color: rgba(255, 255, 255, 0.45) !important;
+}
+
+body.is-holiday.is-snowglobe .vibes span {
+    color: #17150f !important;
+    border-color: #17150f !important;
+}
+
+body.is-holiday.is-snowglobe #holiday-cookie-count,
+body.is-holiday.is-snowglobe .holiday-cookie-card .h2,
+body.is-holiday.is-snowglobe .holiday-cookie-card h2 {
+    color: #ffffff !important;
+}
+
+body.is-holiday.is-snowglobe .co-footer {
+    background: linear-gradient(180deg, #091020 0%, #050914 100%) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+body.is-holiday.is-snowglobe .co-footer .footer-social-panel {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 214, 90, 0.28);
+}
+
+body.is-holiday.is-snowglobe .co-footer .social-icon-link {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.18);
 }
 
 body.is-holiday.is-snowglobe .fun-card {

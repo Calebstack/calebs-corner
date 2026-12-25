@@ -2108,9 +2108,23 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 .footer-main {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(380px, .95fr);
-    gap: clamp(3rem, 8vw, 7rem);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: clamp(2.2rem, 6vw, 5.5rem);
     align-items: center;
+}
+
+@media (max-width: 991.98px) {
+    .footer-main {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+    .footer-brand {
+        justify-content: center;
+    }
+    .footer-intro {
+        margin-left: auto;
+        margin-right: auto;
+    }
 }
 
 .footer-brand {
@@ -2157,18 +2171,16 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 }
 
 .footer-social-panel {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    width: min(100%, 360px);
-    margin: 0 auto 1.4rem;
-    padding: 1rem 1.2rem;
-    border: 1px solid rgba(255,255,255,.14);
+    justify-content: center;
+    gap: 0.75rem;
+    margin: 0 auto 1.15rem;
+    padding: 0.55rem 1.15rem;
+    border: 1px solid rgba(255,255,255,.16);
     border-radius: 999px;
-    background: rgba(255,255,255,.055);
+    background: rgba(255,255,255,.06);
     backdrop-filter: blur(12px);
-    box-shadow: 7px 7px 0 rgba(0,0,0,.18);
 }
 
 .footer-connect {
@@ -2212,17 +2224,17 @@ details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 
 .social-icon-link {
     min-width: 0;
-    height: 52px;
+    height: 50px;
     display: inline-grid;
     place-items: center;
     align-items: center;
-    border-radius: 15px;
+    border-radius: 16px;
     color: var(--co-cream);
-    background: rgba(255,255,255,.075);
-    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
     text-decoration: none;
-    font-size: 1.05rem;
-    transition: transform var(--co-t), background var(--co-t), border-color var(--co-t), color var(--co-t);
+    font-size: 1.12rem;
+    transition: transform var(--co-t), background var(--co-t), border-color var(--co-t), color var(--co-t), box-shadow var(--co-t);
 }
 
 .social-icon-link i {
