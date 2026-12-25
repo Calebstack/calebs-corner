@@ -69,7 +69,7 @@
                     <div class="clip">
                         <video data-loop-video src="{{ asset('videos/about.mp4') }}" autoplay muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload noplaybackrate nofullscreen noremoteplayback" tabindex="-1" aria-label="About Caleb video"></video>
                     </div>
-                    <span class="cap"><span class="ping"></span> Live from the corner</span>
+                    <span class="cap"><span class="ping"></span> Live from the corner @if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="4" aria-label="Open hidden gift"></button>@endif</span>
                 </div>
             </div>
         </div>
@@ -90,7 +90,7 @@
                     <div class="tl2-card">
                         <span class="tl2-tag">{{ $tag }}</span>
                         <h3>{{ $title }}</h3>
-                        <p>{{ $text }}@if (config('app.holiday_mode', true) && $i === 2) <button type="button" class="holiday-gift" data-gift-id="4" aria-label="Open hidden gift"></button>@endif</p>
+                        <p>{{ $text }}</p>
                     </div>
                 </div>
             @endforeach
@@ -128,7 +128,7 @@
                     <div class="arena-stats">
                         <div><b>Trophies</b><span>classified</span></div>
                         <div><b>Favorite card</b><span>the one I'm losing with</span></div>
-                        <div><b>Rage quits</b><span>0 (lies)</span></div>
+                        <div><b>Rage quits</b><span>0 (lies)@if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="5" aria-label="Open hidden gift"></button>@endif</span></div>
                     </div>
                 </div>
                 <div class="col-lg-6">
@@ -163,7 +163,7 @@
                 <div class="col-6 col-lg-3 reveal" style="--d:{{ $i * 70 }}ms">
                     <div class="tool-card {{ $tone }}">
                         <span class="tool-ico"><i class="bi {{ $icon }}"></i></span>
-                        <h3>{{ $name }}@if (config('app.holiday_mode', true) && $name === 'Cloud') <button type="button" class="holiday-gift" data-gift-id="5" aria-label="Open hidden gift"></button>@endif</h3>
+                        <h3>{{ $name }}</h3>
                         <div class="d-flex flex-wrap gap-2">
                             @foreach ($items as $s)<span class="skill-tag">{{ $s }}</span>@endforeach
                         </div>

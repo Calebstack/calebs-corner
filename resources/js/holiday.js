@@ -9,35 +9,38 @@ export function initHolidayMode() {
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isMobile = window.innerWidth < 768;
-    const STORAGE_GIFTS = 'caleb_holiday_gifts_v2';
+    const STORAGE_GIFTS = 'caleb_holiday_gifts_v3';
     const STORAGE_GLOBE = 'caleb_holiday_snowglobe_v1';
 
-    try { localStorage.removeItem('caleb_holiday_gifts_v1'); } catch (_) {}
+    try {
+        localStorage.removeItem('caleb_holiday_gifts_v1');
+        localStorage.removeItem('caleb_holiday_gifts_v2');
+    } catch (_) {}
 
     const GIFTS_DATA = {
         1: {
-            title: 'Gift #1 · Pixel Nudger',
-            text: "You actually spotted the tiny gift hiding next to the pixels! 80% of this site's animations were coded after midnight.",
-            hint: 'Riddle #2 → Look where only one owner holds the key... (still on Home).',
+            title: 'Gift #1 · Behind the Frame',
+            text: "You actually spotted the stealth gift tucked inside Caleb's photo arch! Sharp eyes.",
+            hint: 'Riddle #2 → Check inside the PHP code window on Home (where vibe() returns something good).',
         },
         2: {
-            title: 'Gift #2 · The VIP Vault',
-            text: 'No login for you guys — but you officially have Honorary Christmas VIP status at Caleb\'s Corner.',
-            hint: 'Riddle #3 → Check the big numbers below. Specifically, how many sign-ups you need.',
+            title: 'Gift #2 · Secret Return Value',
+            text: "Inside corner.php: vibe() actually returns 'festive' for the next 5 days until New Year!",
+            hint: 'Riddle #3 → Scroll to Bento Card 05 ("Where good vibes live") and look closely at the floating tags.',
         },
         3: {
-            title: 'Gift #3 · Zero Sign-Ups',
-            text: 'Seriously, zero sign-ups. You just had to squint a little to find this one!',
-            hint: 'Riddle #4 → Head to the About page! Check the timeline where pixels were pushed for Germany.',
+            title: 'Gift #3 · Good Vibes Only',
+            text: 'Snacks, fonts, jokes, coffee, memes — and one sneaky Christmas gift.',
+            hint: 'Riddle #4 → Head to the About page! Look right beside "Live from the corner" on Caleb\'s video.',
         },
         4: {
-            title: 'Gift #4 · Remote Pixel Wizard',
-            text: 'Designing for a team in Germany from a bedroom in Nigeria — with a hidden gift tucked right beside it.',
-            hint: 'Final Riddle #5 → Scroll down to the Toolbox near the bottom of About and check the Cloud!',
+            title: 'Gift #4 · Live From the Corner',
+            text: 'You caught the gift hiding right next to the live indicator!',
+            hint: 'Final Riddle #5 → Enter the Clash Royale Arena on About. Check the stat that says "0 (lies)".',
         },
         5: {
-            title: 'Gift #5 · Cloud Nine',
-            text: "You actually tracked down all 5 camouflaged gifts across Home & About. Respect!",
+            title: 'Gift #5 · Zero Rage Quits (Lies)',
+            text: "You tracked down all 5 pro-max camouflaged gifts across Home & About. Legend!",
             hint: 'All 5 unlocked!',
         },
     };
@@ -206,11 +209,12 @@ export function initHolidayMode() {
     ];
     let jIdx = 0;
 
+    const bgmEl = document.getElementById('holiday-bgm');
     const bgmUrl = document.querySelector('.holiday-dock')?.dataset.bgmUrl;
-    const bgmAudio = bgmUrl ? new Audio(bgmUrl) : null;
+    const bgmAudio = bgmEl || (bgmUrl ? new Audio(bgmUrl) : null);
     if (bgmAudio) {
         bgmAudio.loop = true;
-        bgmAudio.volume = 0.45;
+        bgmAudio.volume = 0.5;
         bgmAudio.preload = 'auto';
     }
 
@@ -218,17 +222,13 @@ export function initHolidayMode() {
         if (!soundOn || musicStarted) return;
         musicStarted = true;
         if (bgmAudio) {
-            bgmAudio.play().catch(() => {
-                // Fallback to Web Audio chimes if MP3 playback fails
-                ensureAudio();
-                clearInterval(jingleTimer);
-                jingleTimer = setInterval(() => {
-                    if (!soundOn) return;
-                    const [mel, bass] = SONG[jIdx % SONG.length];
-                    if (mel > 0) playBell(mel, 0.34, 0.042, bass);
-                    jIdx += 1;
-                }, 290);
-            });
+            const p = bgmAudio.play();
+            if (p && p.catch) {
+                p.catch(() => {
+                    // Browser blocked autoplay before gesture; allow retry on first touch/click
+                    musicStarted = false;
+                });
+            }
             return;
         }
         ensureAudio();
@@ -241,11 +241,14 @@ export function initHolidayMode() {
         }, 290);
     };
 
-    // Start music automatically on first user gesture (browser policy requirement)
+    // Try playing immediately on page open, and also on earliest touch/click/key
     const unlockAudio = () => {
         if (soundOn && !musicStarted) startMusicLoop();
     };
-    document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+    startMusicLoop();
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
+        document.addEventListener(evt, unlockAudio, { once: true, passive: true });
+    });
 
     soundBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -639,20 +642,42 @@ export function initHolidayMode() {
     });
 
     // ------------------------------------------------------------------
-    // 8. New Year's Eve Live Countdown Pill (with Seconds)
+    // 8. New Year's Eve Live Countdown Pill (Africa/Lagos)
     // ------------------------------------------------------------------
     const nyeEl = document.getElementById('holiday-nye-countdown');
+    const nyeBar = document.querySelector('.holiday-nye-bar');
     if (nyeEl) {
-        const targetTs = new Date('2027-01-01T00:00:00').getTime();
+        const targetTs = new Date('2027-01-01T00:00:00+01:00').getTime();
         let celebrated = false;
+        let nyeFireworksIv = null;
         const pad = (n) => String(n).padStart(2, '0');
+
+        const launchScreenFireworks = () => {
+            if (typeof launchFireworks !== 'function') return;
+            for (let b = 0; b < 4; b++) {
+                setTimeout(() => {
+                    launchFireworks(
+                        window.innerWidth * (0.15 + Math.random() * 0.7),
+                        window.innerHeight * (0.15 + Math.random() * 0.55)
+                    );
+                }, b * 240);
+            }
+        };
+
         const updateCountdown = () => {
             const diff = targetTs - Date.now();
             if (diff <= 0) {
-                nyeEl.textContent = 'Happy 2027! 🎆';
+                if (nyeBar) {
+                    nyeBar.innerHTML = '<span class="holiday-nye-digits">🎆 Happy New Year 2027! 🎆</span>';
+                } else {
+                    nyeEl.textContent = 'Happy New Year 2027!';
+                }
                 if (!celebrated) {
                     celebrated = true;
                     launchConfetti();
+                    launchScreenFireworks();
+                    clearInterval(nyeFireworksIv);
+                    nyeFireworksIv = setInterval(launchScreenFireworks, 3200);
                 }
                 return;
             }
@@ -807,32 +832,6 @@ export function initHolidayMode() {
         `;
     };
 
-    const openLeaderboardModal = async () => {
-        openSheet(`
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h3 class="h5 fw-bold mb-0">🏆 Crown Arcade Leaderboard</h3>
-                <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
-            </div>
-            <div id="holiday-lb-body" class="py-2 text-center small text-muted">Loading leaderboard...</div>
-            <div class="d-flex gap-2 mt-3">
-                <button type="button" class="btn btn-dark flex-fill rounded-pill" data-lb-play>Play Now 👑</button>
-                <button type="button" class="btn btn-outline-dark rounded-pill px-3" data-holiday-close>Close</button>
-            </div>
-        `);
-        sheetBody.querySelector('[data-lb-play]')?.addEventListener('click', () => {
-            closeSheet();
-            startCrownArcade();
-        });
-        if (scoresUrl) {
-            try {
-                const r = await fetch(scoresUrl, { headers: { Accept: 'application/json' } });
-                const data = await r.json();
-                const lb = sheetBody.querySelector('#holiday-lb-body');
-                if (lb) lb.innerHTML = renderLeaderboardHtml(data.scores || [], data.total_players || 0);
-            } catch (_) {}
-        }
-    };
-
     function startCrownArcade() {
         let highScore = 0;
         try { highScore = Number(localStorage.getItem(STORAGE_HIGHSCORE) || 0); } catch (_) {}
@@ -856,7 +855,9 @@ export function initHolidayMode() {
         let score = 0;
         let streak = 0;
         let timeLeft = 15;
-        let running = true;
+        let running = false;
+        let spawnTimer = null;
+        let clockTimer = null;
 
         const cleanup = () => {
             running = false;
@@ -925,166 +926,118 @@ export function initHolidayMode() {
             anim.onfinish = () => btn.remove();
         };
 
-        const spawnTimer = setInterval(spawnItem, 360);
-        spawnItem();
+        const beginRound = () => {
+            running = true;
+            score = 0;
+            streak = 0;
+            timeLeft = 15;
+            if (scoreEl) scoreEl.textContent = '0';
+            if (timeEl) timeEl.textContent = '15';
+            if (comboEl) comboEl.classList.add('d-none');
+            stage.innerHTML = '';
 
-        const clockTimer = setInterval(() => {
-            timeLeft -= 1;
-            if (timeEl) timeEl.textContent = String(Math.max(0, timeLeft));
-            if (timeLeft <= 0) {
-                running = false;
-                clearInterval(spawnTimer);
-                clearInterval(clockTimer);
+            spawnTimer = setInterval(spawnItem, 360);
+            spawnItem();
 
-                const isNewBest = score > highScore;
-                if (isNewBest) {
-                    highScore = score;
-                    try { localStorage.setItem(STORAGE_HIGHSCORE, String(highScore)); } catch (_) {}
-                    launchConfetti();
-                }
+            clockTimer = setInterval(() => {
+                timeLeft -= 1;
+                if (timeEl) timeEl.textContent = String(Math.max(0, timeLeft));
+                if (timeLeft <= 0) {
+                    running = false;
+                    clearInterval(spawnTimer);
+                    clearInterval(clockTimer);
 
-                const res = document.createElement('div');
-                res.className = 'holiday-arcade-result';
-                res.innerHTML = `
-                    <div class="holiday-arcade-card">
-                        <div style="font-size:2.2rem">${isNewBest ? '🏆' : '👑'}</div>
-                        <h3 class="h5 fw-bold mt-1 mb-1">${isNewBest ? 'New Personal Best!' : "Time's Up!"}</h3>
-                        <p class="mb-2 fs-4 fw-bold text-danger">${score} pts <span class="small text-muted fw-normal">(Best: ${highScore})</span></p>
-                        <form class="d-flex gap-2 mb-2" data-arcade-save>
-                            <input type="text" maxlength="30" required class="form-control form-control-sm" placeholder="Username for leaderboard">
-                            <button type="submit" class="btn btn-sm btn-warning fw-bold px-3">Save</button>
-                        </form>
-                        <div data-arcade-lb class="mb-3"><p class="small text-muted mb-0">Loading leaderboard...</p></div>
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-dark flex-fill rounded-pill" data-arcade-replay>Play Again</button>
-                            <button type="button" class="btn btn-outline-dark flex-fill rounded-pill" data-arcade-close>Done</button>
-                        </div>
-                    </div>
-                `;
-                stage.appendChild(res);
-
-                const lbEl = res.querySelector('[data-arcade-lb]');
-                if (scoresUrl && lbEl) {
-                    fetch(scoresUrl, { headers: { Accept: 'application/json' } })
-                        .then((r) => r.json())
-                        .then((d) => { lbEl.innerHTML = renderLeaderboardHtml(d.scores || [], d.total_players || 0); })
-                        .catch(() => { lbEl.innerHTML = ''; });
-                }
-
-                const saveForm = res.querySelector('[data-arcade-save]');
-                saveForm?.addEventListener('submit', async (ev) => {
-                    ev.preventDefault();
-                    const uname = saveForm.querySelector('input')?.value?.trim();
-                    const sBtn = saveForm.querySelector('button');
-                    if (!uname || !scoresStoreUrl) return;
-                    if (sBtn) sBtn.disabled = true;
-                    try {
-                        const csrf = document.querySelector('#holiday-note-template')?.content.querySelector('[name="_token"]')?.value || '';
-                        const resp = await fetch(scoresStoreUrl, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-                            body: JSON.stringify({ username: uname, score }),
-                        });
-                        const data = await resp.json();
-                        if (resp.ok && data.ok && lbEl) {
-                            lbEl.innerHTML = renderLeaderboardHtml(data.scores || [], data.total_players || 0);
-                            saveForm.innerHTML = '<div class="alert alert-success py-1 px-2 small w-100 mb-0">Score saved to leaderboard!</div>';
-                        }
-                    } catch (_) {
-                        if (sBtn) sBtn.disabled = false;
+                    const isNewBest = score > highScore;
+                    if (isNewBest) {
+                        highScore = score;
+                        try { localStorage.setItem(STORAGE_HIGHSCORE, String(highScore)); } catch (_) {}
+                        launchConfetti();
                     }
-                });
 
-                res.querySelector('[data-arcade-close]').addEventListener('click', cleanup);
-                res.querySelector('[data-arcade-replay]').addEventListener('click', () => {
-                    cleanup();
-                    startCrownArcade();
-                });
-            }
-        }, 1000);
-    }
+                    const res = document.createElement('div');
+                    res.className = 'holiday-arcade-result';
+                    res.innerHTML = `
+                        <div class="holiday-arcade-card">
+                            <div style="font-size:2.2rem">${isNewBest ? '🏆' : '👑'}</div>
+                            <h3 class="h5 fw-bold mt-1 mb-1">${isNewBest ? 'New Personal Best!' : "Time's Up!"}</h3>
+                            <p class="mb-2 fs-4 fw-bold text-danger">${score} pts <span class="small text-muted fw-normal">(Best: ${highScore})</span></p>
+                            <form class="d-flex gap-2 mb-2" data-arcade-save>
+                                <input type="text" maxlength="30" required class="form-control form-control-sm" placeholder="Username for leaderboard">
+                                <button type="submit" class="btn btn-sm btn-warning fw-bold px-3">Save</button>
+                            </form>
+                            <div data-arcade-lb class="mb-3"><p class="small text-muted mb-0">Loading leaderboard...</p></div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-dark flex-fill rounded-pill" data-arcade-replay>Play Again</button>
+                                <button type="button" class="btn btn-outline-dark flex-fill rounded-pill" data-arcade-close>Done</button>
+                            </div>
+                        </div>
+                    `;
+                    stage.appendChild(res);
 
-    // ------------------------------------------------------------------
-    // 12. Wipe-the-Frost Window + Snow-Drawing Brush Mode
-    // ------------------------------------------------------------------
-    const frostBtn = document.getElementById('holiday-btn-frost');
-    const frostCanvas = document.getElementById('holiday-frost-canvas');
-    const frostBar = document.getElementById('holiday-frost-bar');
-    let frostOn = false;
-    let frostBrushMode = 'erase'; // 'erase' | 'draw'
+                    const lbEl = res.querySelector('[data-arcade-lb]');
+                    if (scoresUrl && lbEl) {
+                        fetch(scoresUrl, { headers: { Accept: 'application/json' } })
+                            .then((r) => r.json())
+                            .then((d) => { lbEl.innerHTML = renderLeaderboardHtml(d.scores || [], d.total_players || 0); })
+                            .catch(() => { lbEl.innerHTML = ''; });
+                    }
 
-    const paintFrost = () => {
-        if (!frostCanvas) return;
-        const w = frostCanvas.width = window.innerWidth;
-        const h = frostCanvas.height = window.innerHeight;
-        const fctx = frostCanvas.getContext('2d');
-        fctx.globalCompositeOperation = 'source-over';
-        const grad = fctx.createLinearGradient(0, 0, w, h);
-        grad.addColorStop(0, 'rgba(225, 240, 255, 0.88)');
-        grad.addColorStop(1, 'rgba(195, 224, 252, 0.9)');
-        fctx.fillStyle = grad;
-        fctx.fillRect(0, 0, w, h);
-        for (let i = 0; i < 160; i++) {
-            fctx.beginPath();
-            fctx.arc(Math.random() * w, Math.random() * h, 8 + Math.random() * 28, 0, Math.PI * 2);
-            fctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-            fctx.fill();
-        }
-        fctx.fillStyle = 'rgba(23, 21, 15, 0.72)';
-        fctx.font = 'bold 20px system-ui, sans-serif';
-        fctx.textAlign = 'center';
-        fctx.fillText('❄️ Wipe or draw snow with your finger! ❄️', w / 2, h * 0.46);
-    };
+                    const saveForm = res.querySelector('[data-arcade-save]');
+                    saveForm?.addEventListener('submit', async (ev) => {
+                        ev.preventDefault();
+                        const uname = saveForm.querySelector('input')?.value?.trim();
+                        const sBtn = saveForm.querySelector('button');
+                        if (!uname || !scoresStoreUrl) return;
+                        if (sBtn) sBtn.disabled = true;
+                        try {
+                            const csrf = document.querySelector('#holiday-note-template')?.content.querySelector('[name="_token"]')?.value || '';
+                            const resp = await fetch(scoresStoreUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                                body: JSON.stringify({ username: uname, score }),
+                            });
+                            const data = await resp.json();
+                            if (resp.ok && data.ok && lbEl) {
+                                lbEl.innerHTML = renderLeaderboardHtml(data.scores || [], data.total_players || 0);
+                                saveForm.innerHTML = '<div class="alert alert-success py-1 px-2 small w-100 mb-0">Score saved to leaderboard!</div>';
+                            }
+                        } catch (_) {
+                            if (sBtn) sBtn.disabled = false;
+                        }
+                    });
 
-    const setFrostState = (on) => {
-        frostOn = on;
-        frostBtn?.classList.toggle('is-active', on);
-        frostCanvas?.classList.toggle('is-active', on);
-        frostBar?.classList.toggle('d-none', !on);
-        if (on) paintFrost();
-    };
-
-    if (frostCanvas) {
-        let wiping = false;
-        const paintAt = (cx, cy) => {
-            const fctx = frostCanvas.getContext('2d');
-            if (frostBrushMode === 'draw') {
-                fctx.globalCompositeOperation = 'source-over';
-                fctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-                fctx.beginPath();
-                fctx.arc(cx, cy, 12, 0, Math.PI * 2);
-                fctx.fill();
-            } else {
-                fctx.globalCompositeOperation = 'destination-out';
-                fctx.beginPath();
-                fctx.arc(cx, cy, 38, 0, Math.PI * 2);
-                fctx.fill();
-            }
+                    res.querySelector('[data-arcade-close]').addEventListener('click', cleanup);
+                    res.querySelector('[data-arcade-replay]').addEventListener('click', beginRound);
+                }
+            }, 1000);
         };
-        frostCanvas.addEventListener('pointerdown', (e) => {
-            wiping = true;
-            frostCanvas.setPointerCapture(e.pointerId);
-            paintAt(e.clientX, e.clientY);
-        });
-        frostCanvas.addEventListener('pointermove', (e) => {
-            if (wiping) paintAt(e.clientX, e.clientY);
-        });
-        frostCanvas.addEventListener('pointerup', () => { wiping = false; });
-    }
 
-    frostBar?.querySelectorAll('[data-frost-mode]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            frostBrushMode = btn.dataset.frostMode;
-            frostBar.querySelectorAll('[data-frost-mode]').forEach((b) => {
-                b.className = b === btn
-                    ? 'btn btn-sm btn-light rounded-pill fw-semibold is-active'
-                    : 'btn btn-sm btn-outline-light rounded-pill fw-semibold';
-            });
-        });
-    });
-    frostBar?.querySelector('[data-frost-clear]')?.addEventListener('click', paintFrost);
-    frostBar?.querySelector('[data-frost-close]')?.addEventListener('click', () => setFrostState(false));
-    frostBtn?.addEventListener('click', () => setFrostState(!frostOn));
+        // Start screen with live leaderboard
+        const startScreen = document.createElement('div');
+        startScreen.className = 'holiday-arcade-result';
+        startScreen.innerHTML = `
+            <div class="holiday-arcade-card">
+                <div style="font-size:2.3rem">👑</div>
+                <h3 class="h5 fw-bold mt-1 mb-1">15s Crown Game</h3>
+                <p class="small text-muted mb-2">Tap 👑 (+10) &amp; ⭐ (+25). Avoid 💣 (-15)!</p>
+                <div data-arcade-start-lb class="mb-3"><p class="small text-muted mb-0">Loading leaderboard...</p></div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-dark flex-fill rounded-pill fw-bold" data-arcade-start>Start Game 👑</button>
+                    <button type="button" class="btn btn-outline-dark rounded-pill px-3" data-arcade-exit-btn>Exit</button>
+                </div>
+            </div>
+        `;
+        stage.appendChild(startScreen);
+        const startLb = startScreen.querySelector('[data-arcade-start-lb]');
+        if (scoresUrl && startLb) {
+            fetch(scoresUrl, { headers: { Accept: 'application/json' } })
+                .then((r) => r.json())
+                .then((d) => { startLb.innerHTML = renderLeaderboardHtml(d.scores || [], d.total_players || 0); })
+                .catch(() => { startLb.innerHTML = ''; });
+        }
+        startScreen.querySelector('[data-arcade-start]')?.addEventListener('click', beginRound);
+        startScreen.querySelector('[data-arcade-exit-btn]')?.addEventListener('click', cleanup);
+    }
 
     // ------------------------------------------------------------------
     // 13. Tilt-Your-Phone 3D Snowglobe (Gyroscope Parallax)
@@ -1228,7 +1181,8 @@ export function initHolidayMode() {
         treeOrnamentsEl.appendChild(el);
     };
 
-    const STORAGE_TREE_COUNT = 'caleb_holiday_tree_count_v1';
+    const STORAGE_TREE_COUNT = 'caleb_holiday_tree_count_v2';
+    try { localStorage.removeItem('caleb_holiday_tree_count_v1'); } catch (_) {}
     let myTreeCount = 0;
     try { myTreeCount = Number(localStorage.getItem(STORAGE_TREE_COUNT) || 0); } catch (_) {}
 
@@ -1483,12 +1437,11 @@ export function initHolidayMode() {
                 else if (toy === 'scanner') openScanner();
                 else if (toy === 'snowman') openSnowmanMaker();
                 else if (toy === 'gifts') giftDockBtn?.click();
-                else if (toy === 'leaderboard') openLeaderboardModal();
+                else if (toy === 'quiz') openCalebQuiz();
                 else if (toy === 'blizzard') triggerBlizzard();
                 else if (toy === 'roulette') openRoulette();
                 else if (toy === 'elf') openElfGenerator();
                 else if (toy === 'freeze') castFreezeSpell();
-                else if (toy === 'fireplace') openFireplace();
                 else if (toy === 'polaroid') openPolaroidMaker();
             });
         });
@@ -1578,9 +1531,16 @@ export function initHolidayMode() {
     // ------------------------------------------------------------------
     const cozyWall = document.getElementById('holiday-cozy-wall');
     const candlesGrid = document.getElementById('holiday-candles-grid');
+    const wishCountEl = document.getElementById('holiday-wish-count');
     const cookieCountEl = document.getElementById('holiday-cookie-count');
     const cookieBtn = document.getElementById('holiday-cookie-btn');
     const wishForm = document.getElementById('holiday-wish-form');
+
+    const updateWishCount = () => {
+        if (!wishCountEl || !candlesGrid) return;
+        const n = candlesGrid.children.length;
+        wishCountEl.textContent = `${n} ${n === 1 ? 'wish' : 'wishes'}`;
+    };
 
     const appendCandle = (w) => {
         if (!candlesGrid) return;
@@ -1590,6 +1550,7 @@ export function initHolidayMode() {
         const safeWish = (w.wish || '').replace(/[<>&"]/g, '');
         pill.innerHTML = `<span class="holiday-candle-flame">🕯️</span><strong>${safeName}:</strong> <span>${safeWish}</span>`;
         candlesGrid.prepend(pill);
+        updateWishCount();
     };
 
     if (cozyWall) {
@@ -1710,36 +1671,6 @@ export function initHolidayMode() {
         });
     }
 
-    function openFireplace() {
-        let crackleIv = null;
-        openSheet(`
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h3 class="h5 fw-bold mb-0">🔥 Cozy Corner Fireplace</h3>
-                <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
-            </div>
-            <div class="holiday-fireplace-box mb-3">
-                <div class="holiday-fire-flames">🔥🔥🔥</div>
-                <div class="fw-bold mt-2">Warming up Caleb's Corner...</div>
-                <div class="small opacity-75">Tap below to toggle cozy fire crackles</div>
-            </div>
-            <button type="button" id="holiday-fire-toggle" class="btn btn-warning w-100 rounded-pill fw-bold">Start Crackling 🔥</button>
-        `);
-        const btn = sheetBody.querySelector('#holiday-fire-toggle');
-        btn?.addEventListener('click', () => {
-            if (crackleIv) {
-                clearInterval(crackleIv);
-                crackleIv = null;
-                btn.textContent = 'Start Crackling 🔥';
-                return;
-            }
-            btn.textContent = 'Stop Crackling';
-            crackleIv = setInterval(() => {
-                if (!document.body.contains(btn)) { clearInterval(crackleIv); return; }
-                if (soundOn) playTone(90 + Math.random() * 140, 0.04, 'sawtooth', 0.02);
-            }, 180);
-        });
-    }
-
     function openPolaroidMaker() {
         openSheet(`
             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -1786,4 +1717,203 @@ export function initHolidayMode() {
             sfxGift();
         });
     }
+
+    // ------------------------------------------------------------------
+    // 23. "How Well Do You Know Caleb?" Quiz (7 MCQs, Server Checked)
+    // ------------------------------------------------------------------
+    const quizUrl = dockEl?.dataset.quizUrl;
+    const quizSubmitUrl = dockEl?.dataset.quizSubmit;
+    const STORAGE_QUIZ_DEVICE = 'caleb_holiday_quiz_device_v1';
+    const STORAGE_QUIZ_DONE = 'caleb_holiday_quiz_done_v1';
+
+    const getDeviceToken = () => {
+        try {
+            let tok = localStorage.getItem(STORAGE_QUIZ_DEVICE);
+            if (!tok) {
+                tok = (crypto.randomUUID ? crypto.randomUUID() : `dev-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+                localStorage.setItem(STORAGE_QUIZ_DEVICE, tok);
+            }
+            return tok;
+        } catch (_) {
+            return `dev-${Date.now()}`;
+        }
+    };
+
+    async function openCalebQuiz() {
+        openSheet(`
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h5 fw-bold mb-0">🧠 How well do you know Caleb?</h3>
+                <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
+            </div>
+            <div class="py-3 text-center small text-muted">Loading quiz...</div>
+        `);
+
+        const deviceToken = getDeviceToken();
+        let state;
+        try {
+            const res = await fetch(`${quizUrl}?device_token=${encodeURIComponent(deviceToken)}`, {
+                headers: { Accept: 'application/json' },
+            });
+            state = await res.json();
+        } catch (_) {
+            openSheet('<p class="small text-danger mb-0">Could not load quiz. Try again.</p>');
+            return;
+        }
+
+        let localDone = false;
+        try { localDone = localStorage.getItem(STORAGE_QUIZ_DONE) === '1'; } catch (_) {}
+
+        if (state.already_attempted || localDone) {
+            openSheet(`
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h3 class="h5 fw-bold mb-0">🧠 How well do you know Caleb?</h3>
+                    <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
+                </div>
+                <div class="alert alert-warning small mb-3">You have already used your one attempt on this device!</div>
+                <button type="button" class="btn btn-dark w-100 rounded-pill" data-holiday-close>Close</button>
+            `);
+            return;
+        }
+
+        const prizeBanner = state.winner_claimed
+            ? '<div class="alert alert-info py-2 px-3 small mb-3">🏆 <strong>The ₦5,000 gift has already been claimed!</strong> You can still play once for fun.</div>'
+            : '<div class="alert alert-warning py-2 px-3 small mb-3">💸 <strong>Get all 7 right and win a ₦5,000 gift from Caleb.</strong> First winner only.</div>';
+
+        openSheet(`
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h5 fw-bold mb-0">🧠 How well do you know Caleb?</h3>
+                <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
+            </div>
+            ${prizeBanner}
+            <form id="holiday-quiz-start-form">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1">Your Name</label>
+                    <input type="text" id="holiday-quiz-name" maxlength="60" required class="form-control" placeholder="e.g. Tunde">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Snap Username (1 attempt only)</label>
+                    <input type="text" id="holiday-quiz-snap" maxlength="60" required class="form-control" placeholder="e.g. @tunde_snaps">
+                </div>
+                <div id="holiday-quiz-err"></div>
+                <button type="submit" class="btn btn-dark w-100 rounded-pill py-2 fw-bold">Start 7 Questions 🧠</button>
+            </form>
+        `);
+
+        sheetBody.querySelector('#holiday-quiz-start-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const playerName = sheetBody.querySelector('#holiday-quiz-name')?.value?.trim();
+            const snapUsername = sheetBody.querySelector('#holiday-quiz-snap')?.value?.trim();
+            if (!playerName || !snapUsername) return;
+
+            const questions = state.questions || [];
+            const answers = [];
+            let current = 0;
+            const startedAt = Date.now();
+
+            const renderQuestion = () => {
+                const q = questions[current];
+                if (!q) return;
+                openSheet(`
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge rounded-pill text-bg-dark">Question ${current + 1} of ${questions.length}</span>
+                        <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
+                    </div>
+                    <h3 class="h5 fw-bold mb-3">${q.question}</h3>
+                    <div class="d-grid gap-2">
+                        ${q.options.map((opt, idx) => `<button type="button" class="holiday-quiz-opt" data-opt-idx="${idx}"></button>`).join('')}
+                    </div>
+                `);
+                sheetBody.querySelectorAll('.holiday-quiz-opt').forEach((btn, idx) => {
+                    btn.textContent = q.options[idx];
+                    btn.addEventListener('click', async () => {
+                        sfxPop();
+                        answers.push(q.options[idx]);
+                        current += 1;
+                        if (current < questions.length) {
+                            renderQuestion();
+                        } else {
+                            const dur = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+                            openSheet('<div class="py-4 text-center small text-muted">Checking your score...</div>');
+                            try {
+                                const csrf = document.querySelector('#holiday-note-template')?.content.querySelector('[name="_token"]')?.value || '';
+                                const resp = await fetch(quizSubmitUrl, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+                                    body: JSON.stringify({
+                                        name: playerName,
+                                        snap_username: snapUsername,
+                                        device_token: deviceToken,
+                                        duration_seconds: dur,
+                                        answers,
+                                    }),
+                                });
+                                const data = await resp.json();
+                                if (!resp.ok || !data.ok) {
+                                    openSheet(`
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <h3 class="h5 fw-bold mb-0">🧠 Quiz</h3>
+                                            <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
+                                        </div>
+                                        <div class="alert alert-danger small mb-3">${data.message || 'Attempt rejected.'}</div>
+                                        <button type="button" class="btn btn-dark w-100 rounded-pill" data-holiday-close>Close</button>
+                                    `);
+                                    return;
+                                }
+                                try { localStorage.setItem(STORAGE_QUIZ_DONE, '1'); } catch (_) {}
+                                if (data.is_winner) launchConfetti();
+                                sfxGift();
+                                const statusMsg = data.is_winner
+                                    ? '<div class="alert alert-success small fw-semibold mb-3">🏆 YOU WON THE ₦5,000 GIFT! Screenshot this and send it to Caleb!</div>'
+                                    : (data.score === data.total && data.winner_claimed
+                                        ? '<div class="alert alert-info small mb-3">🔥 Perfect 7/7! The ₦5,000 gift was already claimed by the first winner.</div>'
+                                        : (data.winner_claimed
+                                            ? '<div class="alert alert-secondary small mb-3">The ₦5,000 gift has already been claimed. Thanks for playing!</div>'
+                                            : '<div class="alert alert-warning small mb-3">Nice try! Only 7/7 wins the ₦5,000 gift.</div>'));
+                                openSheet(`
+                                    <div class="text-center py-2">
+                                        <div style="font-size:2.5rem">${data.is_winner ? '🏆' : '🧠'}</div>
+                                        <h3 class="h4 fw-bold mt-2 mb-1">Your Score: ${data.score} / ${data.total}</h3>
+                                        <p class="small text-muted mb-3">Completed in ${dur}s</p>
+                                        ${statusMsg}
+                                        <button type="button" class="btn btn-dark w-100 rounded-pill" data-holiday-close>Done</button>
+                                    </div>
+                                `);
+                            } catch (_) {
+                                openSheet('<p class="small text-danger mb-0">Network error submitting quiz.</p>');
+                            }
+                        }
+                    });
+                });
+            };
+
+            renderQuestion();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // 24. First-Visit Welcome Quest Pop-Up
+    // ------------------------------------------------------------------
+    const STORAGE_WELCOME = 'caleb_holiday_welcome_v1';
+    try {
+        if (!sessionStorage.getItem(STORAGE_WELCOME)) {
+            setTimeout(() => {
+                openSheet(`
+                    <div class="text-center py-2">
+                        <div style="font-size:2.6rem">🎄🎁</div>
+                        <h3 class="h4 fw-bold mt-2 mb-2">Merry Christmas from Caleb!</h3>
+                        <p class="small mb-3">
+                            <strong>5 tiny gifts</strong> are hidden across the <strong>Home</strong> and <strong>About</strong> pages.
+                            Find all 5, take a screenshot when you unlock <strong>5/5</strong>, and send it to <strong>Caleb</strong> for a reward!
+                        </p>
+                        <button type="button" class="btn btn-dark w-100 rounded-pill py-2 fw-bold" id="holiday-welcome-ok">Okay, Let's Go! 🎁</button>
+                    </div>
+                `);
+                sheetBody.querySelector('#holiday-welcome-ok')?.addEventListener('click', () => {
+                    try { sessionStorage.setItem(STORAGE_WELCOME, '1'); } catch (_) {}
+                    closeSheet();
+                    unlockAudio();
+                });
+            }, 350);
+        }
+    } catch (_) {}
 }

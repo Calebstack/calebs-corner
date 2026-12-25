@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AiProviderState;
+use App\Models\CalebQuizAttempt;
 use App\Models\HolidayNote;
 use App\Models\JobListing;
 use App\Models\Lead;
@@ -91,6 +92,8 @@ class DashboardController extends Controller
             'providers' => $providers,
             'holidayNotes' => HolidayNote::latest()->limit(15)->get(),
             'unreadHolidayNotes' => HolidayNote::where('is_read', false)->count(),
+            'quizAttempts' => CalebQuizAttempt::latest()->limit(20)->get(),
+            'quizWinner' => CalebQuizAttempt::where('is_winner', true)->first(),
         ]);
     }
 }

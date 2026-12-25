@@ -22,8 +22,12 @@ class HolidayModeTest extends TestCase
             ->assertSee('holiday-nye-countdown', false)
             ->assertSee('data-holiday-santa-hat', false)
             ->assertSee('holiday-btn-toybox', false)
-            ->assertSee('holiday-frost-canvas', false)
+            ->assertSee('holiday-freeze-overlay', false)
             ->assertSee('holiday-tree-stage', false)
+            ->assertDontSee('holiday-frost-canvas', false)
+            ->assertDontSee('holiday-btn-frost', false)
+            ->assertDontSee('data-toy="fireplace"', false)
+            ->assertDontSee('data-toy="leaderboard"', false)
             ->assertSee('data-gift-id="1"', false);
 
         $this->get('/about')
@@ -139,5 +143,75 @@ class HolidayModeTest extends TestCase
             ->assertOk()
             ->assertJsonPath('cookies', 1)
             ->assertJsonCount(1, 'wishes');
+
+        $this->artisan('holiday:reset')->assertExitCode(0);
+
+        $this->getJson(route('holiday-fun.state'))
+            ->assertOk()
+            ->assertJsonPath('cookies', 0)
+            ->assertJsonCount(0, 'wishes');
+    }
+
+    public function test_know_caleb_quiz_scoring_uniqueness_and_dashboard(): void
+    {
+        $state = $this->getJson(route('holiday-quiz.state'))
+            ->assertOk()
+            ->assertJsonPath('winner_claimed', false)
+            ->assertJsonCount(7, 'questions')
+            ->json();
+
+        $this->assertArrayNotHasKey('answer', $state['questions'][0]);
+
+        $correct = ['KABAABC', 'Computer Science', 'Camp (Redemption City)', 'Clash Royale', 'Marshmallow', 'Coffee', 'Himself'];
+
+        // First 7/7 winner claims the ₦5,000 gift
+        $this->postJson(route('holiday-quiz.submit'), [
+            'name' => 'Tunde',
+            'snap_username' => '@TundeSnaps',
+            'device_token' => 'device-token-1',
+            'duration_seconds' => 19,
+            'answers' => $correct,
+        ])->assertCreated()
+            ->assertJsonPath('score', 7)
+            ->assertJsonPath('is_winner', true)
+            ->assertJsonPath('winner_claimed', true);
+
+        // Same Snap username blocked
+        $this->postJson(route('holiday-quiz.submit'), [
+            'name' => 'Tunde2',
+            'snap_username' => 'tundesnaps',
+            'device_token' => 'device-token-2',
+            'duration_seconds' => 15,
+            'answers' => $correct,
+        ])->assertStatus(422);
+
+        // Same device blocked
+        $this->postJson(route('holiday-quiz.submit'), [
+            'name' => 'Other',
+            'snap_username' => 'other_snap',
+            'device_token' => 'device-token-1',
+            'duration_seconds' => 15,
+            'answers' => $correct,
+        ])->assertStatus(422);
+
+        // Second 7/7 player can play but gift is already claimed
+        $this->postJson(route('holiday-quiz.submit'), [
+            'name' => 'Ada',
+            'snap_username' => 'ada_snaps',
+            'device_token' => 'device-token-3',
+            'duration_seconds' => 25,
+            'answers' => $correct,
+        ])->assertCreated()
+            ->assertJsonPath('score', 7)
+            ->assertJsonPath('is_winner', false)
+            ->assertJsonPath('winner_claimed', true);
+
+        $user = User::factory()->create();
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Know Caleb? Quiz')
+            ->assertSee('Tunde')
+            ->assertSee('@tundesnaps');
     }
 }

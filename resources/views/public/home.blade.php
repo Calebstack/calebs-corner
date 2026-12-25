@@ -36,6 +36,9 @@
                     <div class="photo-arch">
                         <div class="watermark">@include('partials.logo', ['size' => 120])</div>
                         <img src="{{ asset('images/caleb.jpg') }}" alt="Caleb" onerror="this.style.display='none'">
+                        @if (config('app.holiday_mode', true))
+                            <button type="button" class="holiday-gift" style="position:absolute;bottom:10px;right:12px" data-gift-id="1" aria-label="Open hidden gift"></button>
+                        @endif
                     </div>
                     @if (config('app.holiday_mode', true))
                         <button type="button" class="holiday-santa-hat" data-holiday-santa-hat aria-label="Drag or tap Santa hat" title="Drag me onto Caleb!">
@@ -83,7 +86,7 @@
                         <div class="win-body">
                             <p><b class="c1">&lt;?php</b></p>
                             <p><b class="c2">function</b> <b class="c3">vibe</b>() {</p>
-                            <p class="ind"><b class="c2">return</b> <b class="c4">'good'</b>;</p>
+                            <p class="ind"><b class="c2">return</b> <b class="c4">'good'</b>;@if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="2" aria-label="Open hidden gift"></button>@endif</p>
                             <p>}<span class="caret"></span></p>
                         </div>
                     </div>
@@ -94,7 +97,7 @@
             <article class="bt bt-design reveal" style="--d:80ms">
                 <span class="bt-num">02</span>
                 <div class="bt-art"><div class="swatches"><i style="--c:#ff5b3a"></i><i style="--c:#ffd65a"></i><i style="--c:#3e63dd"></i><i style="--c:#1f8a63"></i><i style="--c:#17150f"></i></div></div>
-                <div><span class="bt-ico"><i class="bi bi-palette-fill"></i></span><h3>Where pixels get pushed</h3><p>Layouts, logos, magazine covers. If it can be nudged two pixels left, it will be.@if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="1" aria-label="Open hidden gift"></button>@endif</p></div>
+                <div><span class="bt-ico"><i class="bi bi-palette-fill"></i></span><h3>Where pixels get pushed</h3><p>Layouts, logos, magazine covers. If it can be nudged two pixels left, it will be.</p></div>
             </article>
 
             <article class="bt bt-ship reveal">
@@ -106,12 +109,12 @@
             <article class="bt bt-vip reveal" style="--d:80ms">
                 <span class="bt-num">04</span>
                 <div class="bt-art"><div class="vip-badge"><i class="bi bi-shield-lock-fill"></i><span>VIP</span></div></div>
-                <div><span class="bt-ico"><i class="bi bi-door-closed-fill"></i></span><h3>The VIP back office</h3><p>One key, one owner. It isn't you (sorry!).@if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="2" aria-label="Open hidden gift"></button>@endif</p></div>
+                <div><span class="bt-ico"><i class="bi bi-door-closed-fill"></i></span><h3>The VIP back office</h3><p>One key, one owner. It isn't you (sorry!).</p></div>
             </article>
 
             <article class="bt bt-vibe reveal" style="--d:160ms">
                 <span class="bt-num">05</span>
-                <div class="bt-art"><div class="vibes"><span>snacks</span><span>fonts</span><span>jokes</span><span>coffee</span><span>memes</span></div></div>
+                <div class="bt-art"><div class="vibes"><span>snacks</span><span>fonts</span><span>jokes</span><span>coffee</span><span>memes</span>@if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="3" aria-label="Open hidden gift"></button>@endif</div></div>
                 <div><span class="bt-ico"><i class="bi bi-emoji-smile-fill"></i></span><h3>Where good vibes live</h3><p>Friendly visitors welcome. Bring snacks, opinions about fonts, or both.</p></div>
             </article>
         </div>
@@ -124,7 +127,7 @@
             <div class="col-6 col-md-3 reveal"><div class="big-fact"><div class="num"><span data-count="1">1</span></div><p>human, one corner, zero interns</p></div></div>
             <div class="col-6 col-md-3 reveal" style="--d:80ms"><div class="big-fact"><div class="num"><span data-count="100">100</span>%</div><p>handcrafted, never copy-pasted</p></div></div>
             <div class="col-6 col-md-3 reveal" style="--d:160ms"><div class="big-fact"><div class="num"><span data-count="24">24</span>/7</div><p>of thinking about the next feature</p></div></div>
-            <div class="col-6 col-md-3 reveal" style="--d:240ms"><div class="big-fact"><div class="num"><span data-count="0">0</span></div><p>sign-ups required. Seriously.@if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="3" aria-label="Open hidden gift"></button>@endif</p></div></div>
+            <div class="col-6 col-md-3 reveal" style="--d:240ms"><div class="big-fact"><div class="num"><span data-count="0">0</span></div><p>sign-ups required. Seriously.</p></div></div>
         </div>
     </div>
 </section>

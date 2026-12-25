@@ -153,6 +153,37 @@
             </div>
 
             <div class="card panel-lg mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="section-title mb-0"><span class="ico is-butter"><i class="bi bi-trophy-fill"></i></span> Know Caleb? Quiz</h2>
+                    @if ($quizWinner)
+                        <span class="badge rounded-pill text-bg-success">Winner: {{ $quizWinner->name }}</span>
+                    @else
+                        <span class="badge rounded-pill text-bg-light border">₦5,000 Unclaimed</span>
+                    @endif
+                </div>
+                @if ($quizWinner)
+                    <div class="alert alert-success py-2 px-3 small mb-2">
+                        🏆 <strong>{{ $quizWinner->name }}</strong> (Snap: <code>{{ '@' . $quizWinner->snap_username }}</code>) won the ₦5,000 gift in {{ $quizWinner->duration_seconds }}s!
+                    </div>
+                @endif
+                @forelse ($quizAttempts as $attempt)
+                    <div class="mini-row">
+                        <div style="min-width:0">
+                            <div class="small fw-semibold">
+                                {{ $attempt->name }}
+                                <span class="text-muted-cc">({{ '@' . $attempt->snap_username }})</span>
+                                @if ($attempt->is_winner) 👑 @endif
+                            </div>
+                            <div class="small text-muted-cc">{{ $attempt->duration_seconds }}s &middot; {{ $attempt->created_at->diffForHumans() }}</div>
+                        </div>
+                        <span class="badge rounded-pill {{ $attempt->score === 7 ? 'text-bg-success' : 'text-bg-dark' }}">{{ $attempt->score }}/7</span>
+                    </div>
+                @empty
+                    <p class="small text-muted-cc mb-0">No quiz attempts yet.</p>
+                @endforelse
+            </div>
+
+            <div class="card panel-lg mb-3">
                 <h2 class="section-title"><span class="ico is-butter"><i class="bi bi-bell"></i></span> Due follow-ups</h2>
                 @forelse ($dueReminders as $reminder)
                     <div class="mini-row">

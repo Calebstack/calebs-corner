@@ -209,34 +209,34 @@ body.is-snowball-mode {
     60% { transform: rotate(3deg) scale(1.02); }
 }
 
-/* Scavenger Hunt Gift Boxes (Stealthy / Hard to Spot) */
+/* Scavenger Hunt Gift Boxes (Pro-Max Stealth) */
 .holiday-gift {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
     border: 0;
     background: transparent;
     color: inherit;
-    font-size: 0.9rem;
+    font-size: 0.72rem;
     line-height: 1;
     padding: 0;
-    margin-left: 0.15rem;
+    margin-left: 0.1rem;
     vertical-align: middle;
     cursor: pointer;
     position: relative;
     z-index: 12;
-    opacity: 0.38;
-    filter: grayscale(0.4);
+    opacity: 0.22;
+    filter: grayscale(0.75);
     transition: opacity 0.2s ease, transform 0.2s ease, filter 0.2s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
 .holiday-gift:hover,
 .holiday-gift:active {
-    opacity: 0.95;
+    opacity: 0.92;
     filter: grayscale(0);
     transform: scale(1.2);
 }
@@ -244,10 +244,10 @@ body.is-snowball-mode {
 .holiday-gift.is-found {
     opacity: 1;
     filter: none;
-    background: rgba(31, 138, 99, 0.18);
+    background: rgba(31, 138, 99, 0.2);
     border-radius: 999px;
     padding: 0 4px;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
 }
 
 /* Inline "Leave a Note" Banner */
@@ -779,24 +779,6 @@ body.is-holiday.is-snowglobe .holiday-lights::before {
     box-shadow: 0 8px 0 #17150f;
 }
 
-/* Wipe-the-Frost Window Canvas */
-.holiday-frost-canvas {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 72;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.25s ease;
-    touch-action: none;
-}
-
-.holiday-frost-canvas.is-active {
-    pointer-events: auto;
-    opacity: 1;
-}
-
 /* Hanging Tap-to-Snap Icicles */
 .holiday-icicles {
     position: fixed;
@@ -1104,22 +1086,6 @@ body.is-holiday.is-snowglobe .holiday-tree-card {
     border-bottom: 0;
 }
 
-/* Frost Brush Toolbar */
-.holiday-frost-bar {
-    position: fixed;
-    top: max(0.85rem, env(safe-area-inset-top));
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 85;
-    display: flex;
-    gap: 0.4rem;
-    padding: 0.4rem 0.65rem;
-    border-radius: 999px;
-    background: rgba(23, 21, 15, 0.9);
-    backdrop-filter: blur(8px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-}
-
 /* Clash Royale Freeze Spell Overlay */
 .holiday-freeze-overlay {
     position: fixed;
@@ -1211,17 +1177,25 @@ body.is-holiday.is-snowglobe .holiday-cookie-card {
     white-space: nowrap;
 }
 
-/* Cozy Fireplace Visual */
-.holiday-fireplace-box {
-    background: linear-gradient(180deg, #2a1810, #170d08);
-    border: 3px solid #17150f;
-    border-radius: 20px;
-    padding: 1.5rem;
-    text-align: center;
-    color: #fbf8f2;
+/* Quiz Option Buttons */
+.holiday-quiz-opt {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-radius: 14px;
+    border: 2px solid #17150f;
+    background: #fff;
+    color: #17150f;
+    font-weight: 600;
+    font-size: 0.92rem;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 #17150f;
+    transition: transform 0.12s ease, background 0.12s ease;
 }
 
-.holiday-fire-flames {
-    font-size: 3.2rem;
-    animation: holiday-flicker 0.35s ease-in-out infinite alternate;
+.holiday-quiz-opt:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #17150f;
+    background: #ffd65a;
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AssistantController;
+use App\Http\Controllers\CalebQuizController;
 use App\Http\Controllers\CrownScoreController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Auth\LoginController;
@@ -42,6 +43,11 @@ Route::post('/holiday-wishes', [HolidayFunController::class, 'storeWish'])
 Route::post('/holiday-cookies', [HolidayFunController::class, 'addCookie'])
     ->middleware('throttle:30,1')
     ->name('holiday-cookies.store');
+Route::get('/holiday-quiz', [CalebQuizController::class, 'state'])
+    ->name('holiday-quiz.state');
+Route::post('/holiday-quiz', [CalebQuizController::class, 'submit'])
+    ->middleware('throttle:10,1')
+    ->name('holiday-quiz.submit');
 
 // External cron trigger for sleeping hosts
 Route::get('/cron/{token}', function (string $token) {
