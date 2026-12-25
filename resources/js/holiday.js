@@ -9,34 +9,36 @@ export function initHolidayMode() {
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isMobile = window.innerWidth < 768;
-    const STORAGE_GIFTS = 'caleb_holiday_gifts_v1';
+    const STORAGE_GIFTS = 'caleb_holiday_gifts_v2';
     const STORAGE_GLOBE = 'caleb_holiday_snowglobe_v1';
+
+    try { localStorage.removeItem('caleb_holiday_gifts_v1'); } catch (_) {}
 
     const GIFTS_DATA = {
         1: {
-            title: 'Gift #1 · The Coffee Stash',
-            text: "You found Caleb's emergency December espresso! Fun fact: 80% of this website's animations were coded after midnight.",
-            hint: 'Next clue → Scroll down on Home to "A tour of the corner" and check Card 01 (corner.php) for Gift #2!',
+            title: 'Gift #1 · Pixel Nudger',
+            text: "You actually spotted the tiny gift hiding next to the pixels! 80% of this site's animations were coded after midnight.",
+            hint: 'Riddle #2 → Look where only one owner holds the key... (still on Home).',
         },
         2: {
-            title: 'Gift #2 · Secret Source Code',
-            text: 'Inside corner.php: vibe() actually returns "festive" for the next 5 days until New Year!',
-            hint: 'Next clue → Scroll to the bottom of Home ("Want the full backstory?") to find Gift #3!',
+            title: 'Gift #2 · The VIP Vault',
+            text: 'No login for you guys — but you officially have Honorary Christmas VIP status at Caleb\'s Corner.',
+            hint: 'Riddle #3 → Check the big numbers below. Specifically, how many sign-ups you need.',
         },
         3: {
-            title: 'Gift #3 · The VIP Pass',
-            text: 'Still no login for you guys — but you officially have Honorary Christmas VIP status at Caleb\'s Corner.',
-            hint: 'Next clue → Tap "Read about Caleb" to visit the About page and check the "Fun facts, unfiltered" heading for Gift #4!',
+            title: 'Gift #3 · Zero Sign-Ups',
+            text: 'Seriously, zero sign-ups. You just had to squint a little to find this one!',
+            hint: 'Riddle #4 → Head to the About page! Check the timeline where pixels were pushed for Germany.',
         },
         4: {
-            title: 'Gift #4 · The Bloopers Reel',
-            text: 'Every "clean interface" Caleb ships starts with at least 47 deleted CSS experiments. Worth it.',
-            hint: 'Final clue → Scroll down to the Clash Royale "Side quest" Arena on About and look right below the Hog 2.6 deck for Gift #5!',
+            title: 'Gift #4 · Remote Pixel Wizard',
+            text: 'Designing for a team in Germany from a bedroom in Nigeria — with a hidden gift tucked right beside it.',
+            hint: 'Final Riddle #5 → Scroll down to the Toolbox near the bottom of About and check the Cloud!',
         },
         5: {
-            title: 'Gift #5 · Clash Royale Secret',
-            text: "Caleb's Clash Royale trophy count is classified, but rumor has it he never loses with Hog 2.6 Cycle.",
-            hint: 'If you missed any earlier gifts, check Home (Hero, Card 01, Bottom CTA) and About (Fun Facts heading)!',
+            title: 'Gift #5 · Cloud Nine',
+            text: "You actually tracked down all 5 camouflaged gifts across Home & About. Respect!",
+            hint: 'All 5 unlocked!',
         },
     };
 
@@ -204,9 +206,31 @@ export function initHolidayMode() {
     ];
     let jIdx = 0;
 
+    const bgmUrl = document.querySelector('.holiday-dock')?.dataset.bgmUrl;
+    const bgmAudio = bgmUrl ? new Audio(bgmUrl) : null;
+    if (bgmAudio) {
+        bgmAudio.loop = true;
+        bgmAudio.volume = 0.45;
+        bgmAudio.preload = 'auto';
+    }
+
     const startMusicLoop = () => {
         if (!soundOn || musicStarted) return;
         musicStarted = true;
+        if (bgmAudio) {
+            bgmAudio.play().catch(() => {
+                // Fallback to Web Audio chimes if MP3 playback fails
+                ensureAudio();
+                clearInterval(jingleTimer);
+                jingleTimer = setInterval(() => {
+                    if (!soundOn) return;
+                    const [mel, bass] = SONG[jIdx % SONG.length];
+                    if (mel > 0) playBell(mel, 0.34, 0.042, bass);
+                    jIdx += 1;
+                }, 290);
+            });
+            return;
+        }
         ensureAudio();
         clearInterval(jingleTimer);
         jingleTimer = setInterval(() => {
@@ -235,6 +259,7 @@ export function initHolidayMode() {
         } else {
             musicStarted = false;
             clearInterval(jingleTimer);
+            bgmAudio?.pause();
         }
     });
 
@@ -442,9 +467,7 @@ export function initHolidayMode() {
             const id = Number(btn.dataset.giftId);
             const isFound = foundGifts.has(id);
             btn.classList.toggle('is-found', isFound);
-            btn.innerHTML = isFound
-                ? `<span>🎁</span><span class="holiday-gift-badge">✓</span>`
-                : `<span>🎁</span><span class="holiday-gift-badge">${id}</span>`;
+            btn.innerHTML = isFound ? '✓🎁' : '🎁';
         });
     };
 
@@ -1202,11 +1225,26 @@ export function initHolidayMode() {
         el.style.left = `${orn.x}%`;
         el.style.top = `${orn.y}%`;
         el.textContent = orn.icon;
-        if (orn.author) el.title = `Hung by ${orn.author}`;
         treeOrnamentsEl.appendChild(el);
     };
 
+    const STORAGE_TREE_COUNT = 'caleb_holiday_tree_count_v1';
+    let myTreeCount = 0;
+    try { myTreeCount = Number(localStorage.getItem(STORAGE_TREE_COUNT) || 0); } catch (_) {}
+
+    const syncTreeStatus = (customMsg = '') => {
+        if (!treeStatusEl) return;
+        if (customMsg) {
+            treeStatusEl.textContent = customMsg;
+            return;
+        }
+        treeStatusEl.textContent = myTreeCount >= 5
+            ? "🎄 5/5 ornaments placed — sorry, you can't decorate more than 5!"
+            : `🎄 ${myTreeCount}/5 ornaments placed — tap the tree!`;
+    };
+
     if (treeStage) {
+        syncTreeStatus();
         const listUrl = treeStage.dataset.ornamentsUrl;
         const storeUrl = treeStage.dataset.ornamentsStore;
         if (listUrl) {
@@ -1227,14 +1265,21 @@ export function initHolidayMode() {
 
         treeStage.addEventListener('click', async (e) => {
             if (e.target.closest('#holiday-tree-star')) return;
+            if (myTreeCount >= 5) {
+                playTone(180, 0.14, 'triangle', 0.06);
+                syncTreeStatus("Sorry, you can't decorate more than 5 ornaments on the tree! 🎄");
+                showToastChip(e.clientX, e.clientY, 'Max 5 ornaments per person!');
+                return;
+            }
             const rect = treeStage.getBoundingClientRect();
             const x = Math.max(15, Math.min(85, ((e.clientX - rect.left) / rect.width) * 100));
             const y = Math.max(18, Math.min(84, ((e.clientY - rect.top) / rect.height) * 100));
-            const author = document.getElementById('holiday-ornament-author')?.value?.trim() || '';
 
+            myTreeCount += 1;
+            try { localStorage.setItem(STORAGE_TREE_COUNT, String(myTreeCount)); } catch (_) {}
             sfxPop();
-            renderOrnament({ icon: selectedOrnament, x, y, author });
-            if (treeStatusEl) treeStatusEl.textContent = `✨ Hung ${selectedOrnament} on Caleb's tree!`;
+            renderOrnament({ icon: selectedOrnament, x, y });
+            syncTreeStatus();
 
             if (storeUrl) {
                 try {
@@ -1242,7 +1287,7 @@ export function initHolidayMode() {
                     await fetch(storeUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-                        body: JSON.stringify({ icon: selectedOrnament, x, y, author }),
+                        body: JSON.stringify({ icon: selectedOrnament, x, y }),
                     });
                 } catch (_) {}
             }

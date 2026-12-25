@@ -209,57 +209,45 @@ body.is-snowball-mode {
     60% { transform: rotate(3deg) scale(1.02); }
 }
 
-/* Scavenger Hunt Gift Boxes */
+/* Scavenger Hunt Gift Boxes (Stealthy / Hard to Spot) */
 .holiday-gift {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-    border: 2px solid #17150f;
-    background: linear-gradient(135deg, #ff5b3a, #e63e22);
-    color: #fff;
-    font-size: 1.25rem;
-    box-shadow: 0 4px 0 #17150f;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 0.9rem;
+    line-height: 1;
+    padding: 0;
+    margin-left: 0.15rem;
+    vertical-align: middle;
     cursor: pointer;
     position: relative;
     z-index: 12;
-    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.2s ease;
-    animation: holiday-gift-bob 2.4s ease-in-out infinite;
+    opacity: 0.38;
+    filter: grayscale(0.4);
+    transition: opacity 0.2s ease, transform 0.2s ease, filter 0.2s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
+.holiday-gift:hover,
 .holiday-gift:active {
-    transform: translateY(2px);
-    box-shadow: 0 2px 0 #17150f;
+    opacity: 0.95;
+    filter: grayscale(0);
+    transform: scale(1.2);
 }
 
 .holiday-gift.is-found {
-    background: linear-gradient(135deg, #1f8a63, #176c4d);
-    animation: none;
-    opacity: 0.85;
-}
-
-.holiday-gift-badge {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #ffd65a;
-    color: #17150f;
-    border: 1.5px solid #17150f;
-    font-size: 0.65rem;
-    font-weight: 800;
-    display: grid;
-    place-items: center;
-}
-
-@keyframes holiday-gift-bob {
-    0%, 100% { transform: translateY(0) rotate(-2deg); }
-    50% { transform: translateY(-4px) rotate(3deg); }
+    opacity: 1;
+    filter: none;
+    background: rgba(31, 138, 99, 0.18);
+    border-radius: 999px;
+    padding: 0 4px;
+    font-size: 0.78rem;
 }
 
 /* Inline "Leave a Note" Banner */

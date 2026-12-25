@@ -37,7 +37,7 @@
                     <p class="text-muted-cc mb-3">Pick an ornament below and <strong>tap anywhere on the tree</strong> to hang it! Everyone who visits sees what you left. Tap the ⭐ star on top to light it up.</p>
 
                     <div class="mb-3">
-                        <div class="small fw-semibold mb-2">1. Choose an ornament</div>
+                        <div class="small fw-semibold mb-2">1. Choose an ornament (max 5 per person)</div>
                         <div class="d-flex flex-wrap gap-2" id="holiday-ornament-picker">
                             @foreach (['🔴', '🟡', '⭐', '👑', '☕', '🍬', '❄️'] as $i => $orn)
                                 <button type="button" class="holiday-stamp-btn {{ $i === 0 ? 'is-selected' : '' }}" data-ornament="{{ $orn }}">{{ $orn }}</button>
@@ -45,11 +45,7 @@
                         </div>
                     </div>
 
-                    <div class="mb-3" style="max-width:280px">
-                        <input type="text" id="holiday-ornament-author" maxlength="40" class="form-control form-control-sm" placeholder="Your name (optional)">
-                    </div>
-
-                    <div class="small fw-semibold" id="holiday-tree-status">🎄 Tap the tree to hang your ornament!</div>
+                    <div class="small fw-semibold" id="holiday-tree-status">🎄 0/5 ornaments placed — tap the tree!</div>
                 </div>
             </div>
         </div>
@@ -106,7 +102,7 @@
     </div>
 </section>
 
-<nav class="holiday-dock" aria-label="Holiday controls" data-scores-url="{{ route('holiday-crown-scores.index') }}" data-scores-store="{{ route('holiday-crown-scores.store') }}">
+<nav class="holiday-dock" aria-label="Holiday controls" data-scores-url="{{ route('holiday-crown-scores.index') }}" data-scores-store="{{ route('holiday-crown-scores.store') }}" data-bgm-url="{{ asset('audio/merry-christmas.mp3') }}">
     <button type="button" id="holiday-btn-snowball" class="holiday-dock-btn">
         <span>❄️</span>
         <span class="d-none d-sm-inline">Snowball</span>

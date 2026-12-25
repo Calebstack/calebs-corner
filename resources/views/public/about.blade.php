@@ -90,7 +90,7 @@
                     <div class="tl2-card">
                         <span class="tl2-tag">{{ $tag }}</span>
                         <h3>{{ $title }}</h3>
-                        <p>{{ $text }}</p>
+                        <p>{{ $text }}@if (config('app.holiday_mode', true) && $i === 2) <button type="button" class="holiday-gift" data-gift-id="4" aria-label="Open hidden gift"></button>@endif</p>
                     </div>
                 </div>
             @endforeach
@@ -100,14 +100,9 @@
 
 <section class="pub-section">
     <div class="container">
-        <div class="mb-4 mb-md-5 reveal d-flex align-items-center justify-content-between flex-wrap gap-3">
-            <div>
-                <span class="eyebrow">Totally true</span>
-                <h2 class="pub-h2 mt-2 mb-0">Fun facts, <em>unfiltered</em></h2>
-            </div>
-            @if (config('app.holiday_mode', true))
-                <button type="button" class="holiday-gift" data-gift-id="4" aria-label="Open Christmas gift 4"></button>
-            @endif
+        <div class="mb-4 mb-md-5 reveal">
+            <span class="eyebrow">Totally true</span>
+            <h2 class="pub-h2 mt-2">Fun facts, <em>unfiltered</em></h2>
         </div>
         <div class="row g-4">
             @foreach ($fun as $i => [$bg, $text])
@@ -148,7 +143,6 @@
                     <p class="text-center mt-3 mb-0 small" style="color:rgba(251,248,242,.72);font-family:var(--font-mono)">HOG 2.6 CYCLE &middot; ALLEGEDLY UNBEATABLE</p>
                     @if (config('app.holiday_mode', true))
                         <div class="d-flex justify-content-center align-items-center gap-3 mt-3 flex-wrap">
-                            <button type="button" class="holiday-gift" data-gift-id="5" aria-label="Open Christmas gift 5"></button>
                             <button type="button" class="btn btn-sm btn-info fw-bold rounded-pill px-3" data-cast-freeze>❄️ Cast Freeze Spell</button>
                         </div>
                     @endif
@@ -169,7 +163,7 @@
                 <div class="col-6 col-lg-3 reveal" style="--d:{{ $i * 70 }}ms">
                     <div class="tool-card {{ $tone }}">
                         <span class="tool-ico"><i class="bi {{ $icon }}"></i></span>
-                        <h3>{{ $name }}</h3>
+                        <h3>{{ $name }}@if (config('app.holiday_mode', true) && $name === 'Cloud') <button type="button" class="holiday-gift" data-gift-id="5" aria-label="Open hidden gift"></button>@endif</h3>
                         <div class="d-flex flex-wrap gap-2">
                             @foreach ($items as $s)<span class="skill-tag">{{ $s }}</span>@endforeach
                         </div>
