@@ -16,27 +16,27 @@ export function initHolidayMode() {
         1: {
             title: 'Gift #1 · The Coffee Stash',
             text: "You found Caleb's emergency December espresso! Fun fact: 80% of this website's animations were coded after midnight.",
-            hint: 'Check the Bento grid below for Gift #2!',
+            hint: 'Next clue → Scroll down on Home to "A tour of the corner" and check Card 01 (corner.php) for Gift #2!',
         },
         2: {
             title: 'Gift #2 · Secret Source Code',
             text: 'Inside corner.php: vibe() actually returns "festive" for the next 5 days until New Year!',
-            hint: 'Scroll down toward the stats & CTA for Gift #3.',
+            hint: 'Next clue → Scroll to the bottom of Home ("Want the full backstory?") to find Gift #3!',
         },
         3: {
             title: 'Gift #3 · The VIP Pass',
             text: 'Still no login for you guys — but you officially have Honorary Christmas VIP status at Caleb\'s Corner.',
-            hint: 'Gifts #4 and #5 are hiding on the About page!',
+            hint: 'Next clue → Tap "Read about Caleb" to visit the About page and check the "Fun facts, unfiltered" heading for Gift #4!',
         },
         4: {
             title: 'Gift #4 · The Bloopers Reel',
             text: 'Every "clean interface" Caleb ships starts with at least 47 deleted CSS experiments. Worth it.',
-            hint: 'One last gift is hiding in the Clash Royale Arena!',
+            hint: 'Final clue → Scroll down to the Clash Royale "Side quest" Arena on About and look right below the Hog 2.6 deck for Gift #5!',
         },
         5: {
             title: 'Gift #5 · Clash Royale Secret',
-            text: "Caleb's Clash Royale trophy count is classified, but rumor has it he never loses when Snowball is in his deck.",
-            hint: 'You found all 5 gifts!',
+            text: "Caleb's Clash Royale trophy count is classified, but rumor has it he never loses with Hog 2.6 Cycle.",
+            hint: 'If you missed any earlier gifts, check Home (Hero, Card 01, Bottom CTA) and About (Fun Facts heading)!',
         },
     };
 
@@ -371,8 +371,8 @@ export function initHolidayMode() {
                 <h3 class="h5 fw-bold mb-2">${info.title}</h3>
                 <p class="mb-3">${info.text}</p>
                 ${allDone
-                    ? '<div class="alert alert-success py-2 px-3 small fw-semibold mb-3">🏆 Certified Christmas VIP! You found all 5 gifts across Home &amp; About.</div>'
-                    : `<p class="small text-muted mb-3"><i class="bi bi-compass me-1"></i> ${info.hint}</p>`}
+                    ? '<div class="alert alert-success py-2 px-3 small fw-semibold mb-3">🏆 All 5 gifts unlocked! <strong>Take a screenshot of this and send it to Caleb (the creator) to claim your reward!</strong></div>'
+                    : `<div class="alert alert-warning py-2 px-3 small mb-2">🎁 <strong>Reward Quest:</strong> Find &amp; open all 5 gifts to unlock a reward from Caleb!</div><p class="small text-muted mb-3"><i class="bi bi-compass me-1"></i> ${info.hint}</p>`}
                 <button type="button" class="btn btn-dark w-100 rounded-pill" data-holiday-close>Keep Exploring</button>
             `);
         });
@@ -393,7 +393,9 @@ export function initHolidayMode() {
                     </span>
                 `).join('')}
             </div>
-            ${allDone ? '<div class="alert alert-success py-2 px-3 small fw-semibold mb-3">🏆 You unlocked Certified Christmas VIP!</div>' : ''}
+            ${allDone
+                ? '<div class="alert alert-success py-2 px-3 small fw-semibold mb-3">🏆 All 5 gifts unlocked! <strong>Take a screenshot of this and send it to Caleb (the creator) to claim your reward!</strong></div>'
+                : '<p class="small text-muted mb-3">🎁 Open all 5 gifts across Home &amp; About to unlock a reward from Caleb!</p>'}
             <button type="button" class="btn btn-dark w-100 rounded-pill" data-holiday-close>Got it</button>
         `);
     });
