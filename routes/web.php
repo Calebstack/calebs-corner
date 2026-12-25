@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\AssistantController;
+use App\Http\Controllers\CrownScoreController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\EmailsController;
 use App\Http\Controllers\FilesController;
 use App\Http\Controllers\GmailController;
+use App\Http\Controllers\HolidayFunController;
 use App\Http\Controllers\HolidayNoteController;
 use App\Http\Controllers\HolidayOrnamentController;
 use App\Http\Controllers\JobsController;
@@ -27,6 +29,19 @@ Route::get('/holiday-ornaments', [HolidayOrnamentController::class, 'index'])
 Route::post('/holiday-ornaments', [HolidayOrnamentController::class, 'store'])
     ->middleware('throttle:15,1')
     ->name('holiday-ornaments.store');
+Route::get('/holiday-crown-scores', [CrownScoreController::class, 'index'])
+    ->name('holiday-crown-scores.index');
+Route::post('/holiday-crown-scores', [CrownScoreController::class, 'store'])
+    ->middleware('throttle:15,1')
+    ->name('holiday-crown-scores.store');
+Route::get('/holiday-fun', [HolidayFunController::class, 'state'])
+    ->name('holiday-fun.state');
+Route::post('/holiday-wishes', [HolidayFunController::class, 'storeWish'])
+    ->middleware('throttle:10,1')
+    ->name('holiday-wishes.store');
+Route::post('/holiday-cookies', [HolidayFunController::class, 'addCookie'])
+    ->middleware('throttle:30,1')
+    ->name('holiday-cookies.store');
 
 // External cron trigger for sleeping hosts
 Route::get('/cron/{token}', function (string $token) {

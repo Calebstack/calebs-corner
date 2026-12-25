@@ -106,13 +106,14 @@ export function initHolidayMode() {
     }
 
     // ------------------------------------------------------------------
-    // 1B. 8-Bit Christmas Jukebox & Web Audio SFX
+    // 1B. Cozy Polyphonic Christmas Music Box & SFX (ON by default)
     // ------------------------------------------------------------------
     const soundBtn = document.getElementById('holiday-btn-sound');
     const soundIcon = document.getElementById('holiday-sound-icon');
-    let soundOn = false;
+    let soundOn = true;
     let audioCtx = null;
     let jingleTimer = null;
+    let musicStarted = false;
 
     const ensureAudio = () => {
         if (!audioCtx) {
@@ -123,51 +124,116 @@ export function initHolidayMode() {
         return audioCtx;
     };
 
-    const playTone = (freq, dur = 0.12, type = 'triangle', vol = 0.08) => {
+    const playBell = (freq, dur = 0.28, vol = 0.055, bassFreq = 0) => {
         if (!soundOn) return;
         const ctx = ensureAudio();
         if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Warm bell fundamental + soft octave shimmer
+        const osc = ctx.createOscillator();
+        const over = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        over.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        over.frequency.setValueAtTime(freq * 2, now);
+
+        const overGain = ctx.createGain();
+        overGain.gain.setValueAtTime(0.18, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+        osc.connect(gain);
+        over.connect(overGain);
+        overGain.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        over.start(now);
+        osc.stop(now + dur + 0.02);
+        over.stop(now + dur + 0.02);
+
+        if (bassFreq > 0) {
+            const bass = ctx.createOscillator();
+            const bg = ctx.createGain();
+            bass.type = 'triangle';
+            bass.frequency.setValueAtTime(bassFreq, now);
+            bg.gain.setValueAtTime(0.0001, now);
+            bg.gain.linearRampToValueAtTime(vol * 0.45, now + 0.03);
+            bg.gain.exponentialRampToValueAtTime(0.0008, now + dur * 1.4);
+            bass.connect(bg);
+            bg.connect(ctx.destination);
+            bass.start(now);
+            bass.stop(now + dur * 1.45);
+        }
+    };
+
+    const playTone = (freq, dur = 0.12, type = 'triangle', vol = 0.06) => {
+        if (!soundOn) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        gain.gain.setValueAtTime(vol, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + dur);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
     };
 
-    const sfxPop = () => playTone(660 + Math.random() * 240, 0.14, 'sine', 0.09);
-    const sfxSnow = () => playTone(210, 0.09, 'triangle', 0.07);
-    const sfxSnap = () => { playTone(980, 0.06, 'square', 0.06); setTimeout(() => playTone(520, 0.08, 'triangle', 0.05), 40); };
-    const sfxGift = () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'triangle', 0.08), i * 85)); };
+    const sfxPop = () => playBell(784 + Math.random() * 180, 0.22, 0.06);
+    const sfxSnow = () => playTone(220, 0.09, 'sine', 0.05);
+    const sfxSnap = () => { playTone(1046, 0.06, 'triangle', 0.05); setTimeout(() => playTone(620, 0.08, 'sine', 0.04), 45); };
+    const sfxGift = () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playBell(f, 0.3, 0.065), i * 90)); };
 
-    const JINGLE_NOTES = [
-        [659, 1], [659, 1], [659, 2], [659, 1], [659, 1], [659, 2],
-        [659, 1], [784, 1], [523, 1], [587, 1], [659, 3], [0, 1],
-        [698, 1], [698, 1], [698, 1], [698, 1], [698, 1], [659, 1], [659, 1], [659, 1],
-        [659, 1], [587, 1], [587, 1], [659, 1], [587, 2], [784, 2],
+    // "We Wish You a Merry Christmas" (melody + bass)
+    const SONG = [
+        [392.0, 196.0], [523.25, 261.63], [523.25, 0], [587.33, 0], [523.25, 0], [493.88, 0],
+        [440.0, 220.0], [440.0, 0], [440.0, 0], [587.33, 293.66], [587.33, 0], [659.25, 0],
+        [587.33, 0], [523.25, 0], [493.88, 246.94], [392.0, 0], [392.0, 0],
+        [659.25, 329.63], [659.25, 0], [698.46, 0], [659.25, 0], [587.33, 0],
+        [523.25, 261.63], [440.0, 0], [392.0, 196.0], [392.0, 0],
+        [440.0, 220.0], [587.33, 293.66], [493.88, 246.94], [523.25, 261.63], [0, 0], [0, 0],
     ];
     let jIdx = 0;
 
-    soundBtn?.addEventListener('click', () => {
+    const startMusicLoop = () => {
+        if (!soundOn || musicStarted) return;
+        musicStarted = true;
+        ensureAudio();
+        clearInterval(jingleTimer);
+        jingleTimer = setInterval(() => {
+            if (!soundOn) return;
+            const [mel, bass] = SONG[jIdx % SONG.length];
+            if (mel > 0) playBell(mel, 0.34, 0.042, bass);
+            jIdx += 1;
+        }, 290);
+    };
+
+    // Start music automatically on first user gesture (browser policy requirement)
+    const unlockAudio = () => {
+        if (soundOn && !musicStarted) startMusicLoop();
+    };
+    document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+
+    soundBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
         soundOn = !soundOn;
         soundBtn.classList.toggle('is-active', soundOn);
         if (soundIcon) soundIcon.textContent = soundOn ? '🔊' : '🔇';
         if (soundOn) {
-            ensureAudio();
-            jIdx = 0;
-            clearInterval(jingleTimer);
-            jingleTimer = setInterval(() => {
-                if (!soundOn) return;
-                const [freq] = JINGLE_NOTES[jIdx % JINGLE_NOTES.length];
-                if (freq > 0) playTone(freq, 0.16, 'triangle', 0.045);
-                jIdx += 1;
-            }, 240);
-            showToastChip(window.innerWidth / 2, window.innerHeight - 90, '8-bit Jingle Bells ON! 🎶');
+            musicStarted = false;
+            startMusicLoop();
+            showToastChip(window.innerWidth / 2, window.innerHeight - 90, 'Christmas music ON! 🎶');
         } else {
+            musicStarted = false;
             clearInterval(jingleTimer);
         }
     });
@@ -178,6 +244,7 @@ export function initHolidayMode() {
     const lightsWrap = document.getElementById('holiday-lights');
     if (lightsWrap) {
         const colors = ['#ff5b3a', '#ffd65a', '#3e63dd', '#1f8a63', '#ff8fa3'];
+        const PIANO_SCALE = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5];
         const bulbCount = isMobile ? 14 : 26;
         for (let i = 0; i < bulbCount; i++) {
             const bulb = document.createElement('button');
@@ -188,7 +255,7 @@ export function initHolidayMode() {
             bulb.style.setProperty('--twinkle-dur', `${1.6 + (i % 4) * 0.45}s`);
             bulb.style.setProperty('--twinkle-delay', `${(i % 5) * 0.25}s`);
             bulb.addEventListener('click', () => {
-                sfxPop();
+                playBell(PIANO_SCALE[i % PIANO_SCALE.length], 0.32, 0.075);
                 bulb.classList.remove('is-popped');
                 void bulb.offsetWidth;
                 bulb.classList.add('is-popped');
@@ -201,7 +268,7 @@ export function initHolidayMode() {
     // ------------------------------------------------------------------
     // 3. Snow Caps & Rolling Snowballs (Touch + Pointer)
     // ------------------------------------------------------------------
-    const cappedSelectors = '.co-pill, .bento .bt, .fun-card, .tool-card, .cta-band, .arena';
+    const cappedSelectors = '.co-pill, .bento .bt, .fun-card, .tool-card, .cta-band, .arena, .holiday-nye-bar, .status-chip, .hero-name, .about-hero h1, .about-hero .eyebrow';
     const spawnRollers = (rect, clientX) => {
         if (reduceMotion) return;
         const n = isMobile ? 3 : 5;
@@ -467,8 +534,18 @@ export function initHolidayMode() {
             ${allDone
                 ? '<div class="alert alert-success py-2 px-3 small fw-semibold mb-3">🏆 All 5 gifts unlocked! <strong>Take a screenshot of this and send it to Caleb (the creator) to claim your reward!</strong></div>'
                 : '<p class="small text-muted mb-3">🎁 Open all 5 gifts across Home &amp; About to unlock a reward from Caleb!</p>'}
-            <button type="button" class="btn btn-dark w-100 rounded-pill" data-holiday-close>Got it</button>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary rounded-pill" data-reset-gifts>Reset Quest</button>
+                <button type="button" class="btn btn-dark flex-fill rounded-pill" data-holiday-close>Got it</button>
+            </div>
         `);
+        sheetBody.querySelector('[data-reset-gifts]')?.addEventListener('click', () => {
+            foundGifts.clear();
+            saveFoundGifts(foundGifts);
+            syncGiftsUI();
+            closeSheet();
+            showToastChip(window.innerWidth / 2, window.innerHeight - 90, '5-Gift Quest reset! Hunt again 🎁');
+        });
     });
 
     syncGiftsUI();
@@ -685,9 +762,53 @@ export function initHolidayMode() {
     }
 
     // ------------------------------------------------------------------
-    // 11. "Catch the Falling Crown" 15-Second Mobile Arcade
+    // 11. "Catch the Falling Crown" 15-Second Mobile Arcade + Leaderboard
     // ------------------------------------------------------------------
     const STORAGE_HIGHSCORE = 'caleb_holiday_crown_hs_v1';
+    const dockEl = document.querySelector('.holiday-dock');
+    const scoresUrl = dockEl?.dataset.scoresUrl;
+    const scoresStoreUrl = dockEl?.dataset.scoresStore;
+
+    const renderLeaderboardHtml = (scores = [], total = 0) => {
+        if (!scores.length) return '<p class="small text-muted mb-0 text-center">No scores yet. Be the first!</p>';
+        return `
+            <div class="small fw-semibold mb-1 text-center">${total} ${total === 1 ? 'player has' : 'players have'} played</div>
+            <div class="holiday-lb-list">
+                ${scores.map((s, idx) => `
+                    <div class="holiday-lb-row">
+                        <span><strong>#${idx + 1}</strong> ${s.username.replace(/[<>&"]/g, '')}</span>
+                        <span class="badge rounded-pill text-bg-dark">${s.score}</span>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    };
+
+    const openLeaderboardModal = async () => {
+        openSheet(`
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h5 fw-bold mb-0">🏆 Crown Arcade Leaderboard</h3>
+                <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
+            </div>
+            <div id="holiday-lb-body" class="py-2 text-center small text-muted">Loading leaderboard...</div>
+            <div class="d-flex gap-2 mt-3">
+                <button type="button" class="btn btn-dark flex-fill rounded-pill" data-lb-play>Play Now 👑</button>
+                <button type="button" class="btn btn-outline-dark rounded-pill px-3" data-holiday-close>Close</button>
+            </div>
+        `);
+        sheetBody.querySelector('[data-lb-play]')?.addEventListener('click', () => {
+            closeSheet();
+            startCrownArcade();
+        });
+        if (scoresUrl) {
+            try {
+                const r = await fetch(scoresUrl, { headers: { Accept: 'application/json' } });
+                const data = await r.json();
+                const lb = sheetBody.querySelector('#holiday-lb-body');
+                if (lb) lb.innerHTML = renderLeaderboardHtml(data.scores || [], data.total_players || 0);
+            } catch (_) {}
+        }
+    };
 
     function startCrownArcade() {
         let highScore = 0;
@@ -697,7 +818,7 @@ export function initHolidayMode() {
         overlay.className = 'holiday-arcade-overlay';
         overlay.innerHTML = `
             <div class="holiday-arcade-hud">
-                <div class="fw-bold">👑 Score: <span data-arcade-score>0</span></div>
+                <div class="fw-bold">👑 <span data-arcade-score>0</span> <span class="badge rounded-pill text-bg-danger ms-1 d-none" data-arcade-combo>x2</span></div>
                 <div class="badge rounded-pill text-bg-warning text-dark fs-6 px-3"><span data-arcade-time>15</span>s</div>
                 <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" data-arcade-exit>Exit</button>
             </div>
@@ -706,9 +827,11 @@ export function initHolidayMode() {
         document.body.appendChild(overlay);
 
         const scoreEl = overlay.querySelector('[data-arcade-score]');
+        const comboEl = overlay.querySelector('[data-arcade-combo]');
         const timeEl = overlay.querySelector('[data-arcade-time]');
         const stage = overlay.querySelector('[data-arcade-stage]');
         let score = 0;
+        let streak = 0;
         let timeLeft = 15;
         let running = true;
 
@@ -722,11 +845,11 @@ export function initHolidayMode() {
         overlay.querySelector('[data-arcade-exit]').addEventListener('click', cleanup);
 
         const ITEMS = [
-            { icon: '👑', pts: 10 },
-            { icon: '👑', pts: 10 },
-            { icon: '⭐', pts: 25 },
-            { icon: '❄️', pts: 5 },
-            { icon: '💣', pts: -10 },
+            { icon: '👑', pts: 10, cls: 'is-crown' },
+            { icon: '👑', pts: 10, cls: 'is-crown' },
+            { icon: '⭐', pts: 25, cls: 'is-star' },
+            { icon: '❄️', pts: 5, cls: '' },
+            { icon: '💣', pts: -15, cls: 'is-bomb' },
         ];
 
         const spawnItem = () => {
@@ -734,16 +857,16 @@ export function initHolidayMode() {
             const pick = ITEMS[Math.floor(Math.random() * ITEMS.length)];
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'holiday-arcade-item';
+            btn.className = `holiday-arcade-item ${pick.cls}`;
             btn.textContent = pick.icon;
             btn.style.left = `${8 + Math.random() * (window.innerWidth - 72)}px`;
             stage.appendChild(btn);
 
-            const dur = 1900 + Math.random() * 1100;
+            const dur = 1650 + Math.random() * 1000;
             const anim = btn.animate(
                 [
                     { transform: 'translateY(0) rotate(0deg)' },
-                    { transform: `translateY(${window.innerHeight + 60}px) rotate(${Math.random() > 0.5 ? 25 : -25}deg)` },
+                    { transform: `translateY(${window.innerHeight + 60}px) rotate(${Math.random() > 0.5 ? 28 : -28}deg)` },
                 ],
                 { duration: dur, easing: 'linear' }
             );
@@ -751,17 +874,35 @@ export function initHolidayMode() {
             btn.addEventListener('pointerdown', (e) => {
                 e.preventDefault();
                 if (!running) return;
-                playTone(pick.pts > 0 ? 880 : 180, 0.12, 'triangle', 0.08);
-                score = Math.max(0, score + pick.pts);
+                if (pick.pts > 0) {
+                    streak += 1;
+                    const mult = streak >= 6 ? 3 : streak >= 3 ? 2 : 1;
+                    const gained = pick.pts * mult;
+                    score += gained;
+                    playBell(660 + Math.min(streak, 8) * 65, 0.16, 0.06);
+                    showToastChip(e.clientX, e.clientY, mult > 1 ? `+${gained} (x${mult}!)` : `+${gained}`);
+                    if (comboEl) {
+                        comboEl.textContent = `x${mult}`;
+                        comboEl.classList.toggle('d-none', mult <= 1);
+                    }
+                } else {
+                    streak = 0;
+                    score = Math.max(0, score + pick.pts);
+                    playTone(130, 0.2, 'sawtooth', 0.06);
+                    overlay.classList.remove('is-bomb-hit');
+                    void overlay.offsetWidth;
+                    overlay.classList.add('is-bomb-hit');
+                    if (comboEl) comboEl.classList.add('d-none');
+                    showToastChip(e.clientX, e.clientY, `${pick.pts} 💥`);
+                }
                 if (scoreEl) scoreEl.textContent = String(score);
-                showToastChip(e.clientX, e.clientY, pick.pts > 0 ? `+${pick.pts}` : `${pick.pts}`);
                 btn.remove();
             }, { once: true });
 
             anim.onfinish = () => btn.remove();
         };
 
-        const spawnTimer = setInterval(spawnItem, 420);
+        const spawnTimer = setInterval(spawnItem, 360);
         spawnItem();
 
         const clockTimer = setInterval(() => {
@@ -783,10 +924,14 @@ export function initHolidayMode() {
                 res.className = 'holiday-arcade-result';
                 res.innerHTML = `
                     <div class="holiday-arcade-card">
-                        <div style="font-size:2.5rem">${isNewBest ? '🏆' : '👑'}</div>
-                        <h3 class="h4 fw-bold mt-2">${isNewBest ? 'New High Score!' : "Time's Up!"}</h3>
-                        <p class="mb-1 fs-5 fw-bold text-danger">${score} points</p>
-                        <p class="small text-muted mb-3">Best score: ${highScore} pts</p>
+                        <div style="font-size:2.2rem">${isNewBest ? '🏆' : '👑'}</div>
+                        <h3 class="h5 fw-bold mt-1 mb-1">${isNewBest ? 'New Personal Best!' : "Time's Up!"}</h3>
+                        <p class="mb-2 fs-4 fw-bold text-danger">${score} pts <span class="small text-muted fw-normal">(Best: ${highScore})</span></p>
+                        <form class="d-flex gap-2 mb-2" data-arcade-save>
+                            <input type="text" maxlength="30" required class="form-control form-control-sm" placeholder="Username for leaderboard">
+                            <button type="submit" class="btn btn-sm btn-warning fw-bold px-3">Save</button>
+                        </form>
+                        <div data-arcade-lb class="mb-3"><p class="small text-muted mb-0">Loading leaderboard...</p></div>
                         <div class="d-flex gap-2">
                             <button type="button" class="btn btn-dark flex-fill rounded-pill" data-arcade-replay>Play Again</button>
                             <button type="button" class="btn btn-outline-dark flex-fill rounded-pill" data-arcade-close>Done</button>
@@ -794,6 +939,39 @@ export function initHolidayMode() {
                     </div>
                 `;
                 stage.appendChild(res);
+
+                const lbEl = res.querySelector('[data-arcade-lb]');
+                if (scoresUrl && lbEl) {
+                    fetch(scoresUrl, { headers: { Accept: 'application/json' } })
+                        .then((r) => r.json())
+                        .then((d) => { lbEl.innerHTML = renderLeaderboardHtml(d.scores || [], d.total_players || 0); })
+                        .catch(() => { lbEl.innerHTML = ''; });
+                }
+
+                const saveForm = res.querySelector('[data-arcade-save]');
+                saveForm?.addEventListener('submit', async (ev) => {
+                    ev.preventDefault();
+                    const uname = saveForm.querySelector('input')?.value?.trim();
+                    const sBtn = saveForm.querySelector('button');
+                    if (!uname || !scoresStoreUrl) return;
+                    if (sBtn) sBtn.disabled = true;
+                    try {
+                        const csrf = document.querySelector('#holiday-note-template')?.content.querySelector('[name="_token"]')?.value || '';
+                        const resp = await fetch(scoresStoreUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                            body: JSON.stringify({ username: uname, score }),
+                        });
+                        const data = await resp.json();
+                        if (resp.ok && data.ok && lbEl) {
+                            lbEl.innerHTML = renderLeaderboardHtml(data.scores || [], data.total_players || 0);
+                            saveForm.innerHTML = '<div class="alert alert-success py-1 px-2 small w-100 mb-0">Score saved to leaderboard!</div>';
+                        }
+                    } catch (_) {
+                        if (sBtn) sBtn.disabled = false;
+                    }
+                });
+
                 res.querySelector('[data-arcade-close]').addEventListener('click', cleanup);
                 res.querySelector('[data-arcade-replay]').addEventListener('click', () => {
                     cleanup();
@@ -804,11 +982,13 @@ export function initHolidayMode() {
     }
 
     // ------------------------------------------------------------------
-    // 12. Wipe-the-Frost Window Mode
+    // 12. Wipe-the-Frost Window + Snow-Drawing Brush Mode
     // ------------------------------------------------------------------
     const frostBtn = document.getElementById('holiday-btn-frost');
     const frostCanvas = document.getElementById('holiday-frost-canvas');
+    const frostBar = document.getElementById('holiday-frost-bar');
     let frostOn = false;
+    let frostBrushMode = 'erase'; // 'erase' | 'draw'
 
     const paintFrost = () => {
         if (!frostCanvas) return;
@@ -830,35 +1010,58 @@ export function initHolidayMode() {
         fctx.fillStyle = 'rgba(23, 21, 15, 0.72)';
         fctx.font = 'bold 20px system-ui, sans-serif';
         fctx.textAlign = 'center';
-        fctx.fillText('❄️ Wipe the frost with your finger! ❄️', w / 2, h * 0.46);
+        fctx.fillText('❄️ Wipe or draw snow with your finger! ❄️', w / 2, h * 0.46);
+    };
+
+    const setFrostState = (on) => {
+        frostOn = on;
+        frostBtn?.classList.toggle('is-active', on);
+        frostCanvas?.classList.toggle('is-active', on);
+        frostBar?.classList.toggle('d-none', !on);
+        if (on) paintFrost();
     };
 
     if (frostCanvas) {
         let wiping = false;
-        const wipeAt = (cx, cy) => {
+        const paintAt = (cx, cy) => {
             const fctx = frostCanvas.getContext('2d');
-            fctx.globalCompositeOperation = 'destination-out';
-            fctx.beginPath();
-            fctx.arc(cx, cy, 38, 0, Math.PI * 2);
-            fctx.fill();
+            if (frostBrushMode === 'draw') {
+                fctx.globalCompositeOperation = 'source-over';
+                fctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                fctx.beginPath();
+                fctx.arc(cx, cy, 12, 0, Math.PI * 2);
+                fctx.fill();
+            } else {
+                fctx.globalCompositeOperation = 'destination-out';
+                fctx.beginPath();
+                fctx.arc(cx, cy, 38, 0, Math.PI * 2);
+                fctx.fill();
+            }
         };
         frostCanvas.addEventListener('pointerdown', (e) => {
             wiping = true;
             frostCanvas.setPointerCapture(e.pointerId);
-            wipeAt(e.clientX, e.clientY);
+            paintAt(e.clientX, e.clientY);
         });
         frostCanvas.addEventListener('pointermove', (e) => {
-            if (wiping) wipeAt(e.clientX, e.clientY);
+            if (wiping) paintAt(e.clientX, e.clientY);
         });
         frostCanvas.addEventListener('pointerup', () => { wiping = false; });
     }
 
-    frostBtn?.addEventListener('click', () => {
-        frostOn = !frostOn;
-        frostBtn.classList.toggle('is-active', frostOn);
-        frostCanvas?.classList.toggle('is-active', frostOn);
-        if (frostOn) paintFrost();
+    frostBar?.querySelectorAll('[data-frost-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            frostBrushMode = btn.dataset.frostMode;
+            frostBar.querySelectorAll('[data-frost-mode]').forEach((b) => {
+                b.className = b === btn
+                    ? 'btn btn-sm btn-light rounded-pill fw-semibold is-active'
+                    : 'btn btn-sm btn-outline-light rounded-pill fw-semibold';
+            });
+        });
     });
+    frostBar?.querySelector('[data-frost-clear]')?.addEventListener('click', paintFrost);
+    frostBar?.querySelector('[data-frost-close]')?.addEventListener('click', () => setFrostState(false));
+    frostBtn?.addEventListener('click', () => setFrostState(!frostOn));
 
     // ------------------------------------------------------------------
     // 13. Tilt-Your-Phone 3D Snowglobe (Gyroscope Parallax)
@@ -884,25 +1087,57 @@ export function initHolidayMode() {
     }
 
     // ------------------------------------------------------------------
-    // 14. Santa's Sleigh Flyby (every 8 seconds)
+    // 14. Santa's Sleigh Flyby (automatically every 5s, random directions)
     // ------------------------------------------------------------------
     const sleighEl = document.getElementById('holiday-sleigh');
     const flySleigh = () => {
         if (!sleighEl || reduceMotion) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const mode = Math.floor(Math.random() * 4);
+        let keyframes;
+        if (mode === 0) {
+            // Left -> Right
+            sleighEl.style.top = `${10 + Math.random() * 45}%`;
+            sleighEl.style.left = '-220px';
+            keyframes = [
+                { transform: 'translate(0, 15px) scaleX(-1) rotate(5deg)', opacity: 0.95 },
+                { transform: `translate(${w * 0.55}px, -30px) scaleX(-1) rotate(-4deg)`, opacity: 1, offset: 0.5 },
+                { transform: `translate(${w + 280}px, 10px) scaleX(-1) rotate(5deg)`, opacity: 0 },
+            ];
+        } else if (mode === 1) {
+            // Right -> Left
+            sleighEl.style.top = `${12 + Math.random() * 50}%`;
+            sleighEl.style.left = `${w + 60}px`;
+            keyframes = [
+                { transform: 'translate(0, 10px) rotate(-5deg)', opacity: 0.95 },
+                { transform: `translate(-${w * 0.55}px, -30px) rotate(4deg)`, opacity: 1, offset: 0.5 },
+                { transform: `translate(-${w + 340}px, 15px) rotate(-5deg)`, opacity: 0 },
+            ];
+        } else if (mode === 2) {
+            // Top-Left -> Bottom-Right diagonal
+            sleighEl.style.top = '0px';
+            sleighEl.style.left = '-180px';
+            keyframes = [
+                { transform: `translate(0, ${h * 0.08}px) scaleX(-1) rotate(-14deg)`, opacity: 0.95 },
+                { transform: `translate(${w + 260}px, ${h * 0.72}px) scaleX(-1) rotate(-10deg)`, opacity: 0 },
+            ];
+        } else {
+            // Bottom-Right -> Top-Left diagonal
+            sleighEl.style.top = '0px';
+            sleighEl.style.left = `${w + 60}px`;
+            keyframes = [
+                { transform: `translate(0, ${h * 0.72}px) rotate(14deg)`, opacity: 0.95 },
+                { transform: `translate(-${w + 320}px, ${h * 0.08}px) rotate(10deg)`, opacity: 0 },
+            ];
+        }
         sleighEl.style.opacity = '1';
-        const topStart = 10 + Math.random() * 18;
-        sleighEl.style.top = `${topStart}%`;
-        sleighEl.animate(
-            [
-                { transform: 'translate(0, 20px) rotate(-6deg)', opacity: 0.95 },
-                { transform: `translate(${window.innerWidth * 0.55}px, -30px) rotate(4deg)`, opacity: 1, offset: 0.5 },
-                { transform: `translate(${window.innerWidth + 280}px, 15px) rotate(-4deg)`, opacity: 0 },
-            ],
-            { duration: 3400, easing: 'ease-in-out' }
-        ).onfinish = () => { sleighEl.style.opacity = '0'; };
+        sleighEl.animate(keyframes, { duration: 3100, easing: 'ease-in-out' }).onfinish = () => {
+            sleighEl.style.opacity = '0';
+        };
     };
-    setTimeout(flySleigh, 2500);
-    setInterval(flySleigh, 8000);
+    setTimeout(flySleigh, 1800);
+    setInterval(flySleigh, 5000);
 
     // ------------------------------------------------------------------
     // 15. Hanging Tap-to-Snap Icicles
@@ -1062,6 +1297,16 @@ export function initHolidayMode() {
 
         pad?.addEventListener('pointerdown', (e) => {
             e.preventDefault();
+            const nameInput = sheetBody.querySelector('#holiday-scan-name');
+            if (!nameInput?.value?.trim()) {
+                nameInput?.classList.add('is-invalid');
+                nameInput?.focus();
+                if (resEl) resEl.innerHTML = '<div class="alert alert-danger py-2 px-3 small mb-2">Put your name first before scanning!</div>';
+                playTone(180, 0.14, 'triangle', 0.06);
+                return;
+            }
+            nameInput.classList.remove('is-invalid');
+            if (resEl) resEl.innerHTML = '';
             pad.classList.add('is-scanning');
             if (label) label.textContent = 'SCANNING...';
             playTone(440, 0.25, 'sine', 0.06);
@@ -1075,6 +1320,85 @@ export function initHolidayMode() {
         pad?.addEventListener('pointerup', cancel);
         pad?.addEventListener('pointercancel', cancel);
     };
+
+    const STORAGE_SNOWMAN = 'caleb_holiday_snowman_v1';
+
+    const mountSnowman = (cfg) => {
+        const stage = document.getElementById('holiday-snowman-stage');
+        if (!stage) return;
+        let x = typeof cfg.x === 'number' ? Math.min(Math.max(8, cfg.x), window.innerWidth - 92) : window.innerWidth - 96;
+        let y = typeof cfg.y === 'number' ? Math.min(Math.max(60, cfg.y), window.innerHeight - 180) : window.innerHeight - 210;
+
+        stage.innerHTML = `
+            <div class="holiday-snowman-widget is-idle" style="left:${x}px;top:${y}px" title="Drag me anywhere, or throw off-screen to dismiss!">
+                <div style="font-size:1.6rem;line-height:1">${cfg.hat}</div>
+                <div style="width:44px;height:44px;margin:-4px auto 0;border-radius:50%;background:#fff;border:2px solid #17150f;display:grid;place-items:center;font-size:1.3rem">${cfg.eyes}</div>
+                <div style="width:38px;height:10px;margin:-3px auto;border-radius:6px;background:${cfg.scarf};border:2px solid #17150f"></div>
+                <div style="width:58px;height:54px;margin:0 auto;border-radius:50%;background:#fff;border:2px solid #17150f;display:grid;place-items:center;font-size:0.75rem;font-weight:800;color:#17150f">• •</div>
+            </div>
+        `;
+        const widget = stage.querySelector('.holiday-snowman-widget');
+        if (!widget) return;
+
+        let dragging = false;
+        let sx = 0;
+        let sy = 0;
+        let vx = 0;
+        let vy = 0;
+        let lastX = 0;
+        let lastY = 0;
+
+        widget.addEventListener('pointerdown', (e) => {
+            dragging = true;
+            widget.classList.remove('is-idle');
+            sx = e.clientX - x;
+            sy = e.clientY - y;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            vx = 0;
+            vy = 0;
+            widget.setPointerCapture(e.pointerId);
+        });
+
+        widget.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            vx = e.clientX - lastX;
+            vy = e.clientY - lastY;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            x = e.clientX - sx;
+            y = e.clientY - sy;
+            widget.style.left = `${x}px`;
+            widget.style.top = `${y}px`;
+        });
+
+        widget.addEventListener('pointerup', () => {
+            if (!dragging) return;
+            dragging = false;
+            const speed = Math.hypot(vx, vy);
+            const outOfBounds = x < -25 || x > window.innerWidth - 45 || y < -25 || y > window.innerHeight - 60;
+            if (speed > 20 || outOfBounds) {
+                try { localStorage.removeItem(STORAGE_SNOWMAN); } catch (_) {}
+                sfxSnow();
+                widget.animate(
+                    [
+                        { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
+                        { transform: `translate(${vx * 14}px, ${vy * 14}px) rotate(${vx > 0 ? 360 : -360}deg) scale(0.3)`, opacity: 0 },
+                    ],
+                    { duration: 420, easing: 'ease-out' }
+                ).onfinish = () => { stage.innerHTML = ''; };
+                showToastChip(window.innerWidth / 2, window.innerHeight - 90, 'Snowman yeeted! ⛄💨');
+            } else {
+                widget.classList.add('is-idle');
+                try { localStorage.setItem(STORAGE_SNOWMAN, JSON.stringify({ ...cfg, x, y })); } catch (_) {}
+            }
+        });
+    };
+
+    try {
+        const savedSm = JSON.parse(localStorage.getItem(STORAGE_SNOWMAN) || 'null');
+        if (savedSm && savedSm.hat) mountSnowman(savedSm);
+    } catch (_) {}
 
     const openSnowmanMaker = () => {
         if (!snowmanTpl) return;
@@ -1092,22 +1416,11 @@ export function initHolidayMode() {
         });
 
         sheetBody.querySelector('#holiday-sm-drop')?.addEventListener('click', () => {
-            const stage = document.getElementById('holiday-snowman-stage');
-            if (stage) {
-                stage.innerHTML = `
-                    <div class="holiday-snowman-widget" title="Tap to remove snowman">
-                        <div style="font-size:1.6rem;line-height:1">${cfg.hat}</div>
-                        <div style="width:44px;height:44px;margin:-4px auto 0;border-radius:50%;background:#fff;border:2px solid #17150f;display:grid;place-items:center;font-size:1.3rem">${cfg.eyes}</div>
-                        <div style="width:38px;height:10px;margin:-3px auto;border-radius:6px;background:${cfg.scarf};border:2px solid #17150f"></div>
-                        <div style="width:58px;height:54px;margin:0 auto;border-radius:50%;background:#fff;border:2px solid #17150f;display:grid;place-items:center;font-size:0.75rem;font-weight:800;color:#17150f">• •</div>
-                    </div>
-                `;
-                stage.querySelector('.holiday-snowman-widget')?.addEventListener('click', () => {
-                    stage.innerHTML = '';
-                });
-            }
+            try { localStorage.setItem(STORAGE_SNOWMAN, JSON.stringify(cfg)); } catch (_) {}
+            mountSnowman(cfg);
             sfxPop();
             closeSheet();
+            showToastChip(window.innerWidth / 2, window.innerHeight - 90, 'Drag snowman anywhere — throw hard to dismiss!');
         });
     };
 
@@ -1125,9 +1438,307 @@ export function initHolidayMode() {
                 else if (toy === 'scanner') openScanner();
                 else if (toy === 'snowman') openSnowmanMaker();
                 else if (toy === 'gifts') giftDockBtn?.click();
-                else if (toy === 'sleigh') { flySleigh(); sfxPop(); }
+                else if (toy === 'leaderboard') openLeaderboardModal();
                 else if (toy === 'blizzard') triggerBlizzard();
+                else if (toy === 'roulette') openRoulette();
+                else if (toy === 'elf') openElfGenerator();
+                else if (toy === 'freeze') castFreezeSpell();
+                else if (toy === 'fireplace') openFireplace();
+                else if (toy === 'polaroid') openPolaroidMaker();
             });
         });
     });
+
+    // ------------------------------------------------------------------
+    // 18. Fireworks on NYE Countdown Tap
+    // ------------------------------------------------------------------
+    const launchFireworks = (cx, cy) => {
+        if (reduceMotion) return;
+        const colors = ['#ff5b3a', '#ffd65a', '#3e63dd', '#1f8a63', '#ffffff', '#ff8fa3'];
+        playBell(880, 0.25, 0.06);
+        for (let i = 0; i < 24; i++) {
+            const p = document.createElement('div');
+            p.className = 'holiday-firework';
+            p.style.background = colors[i % colors.length];
+            p.style.left = `${cx}px`;
+            p.style.top = `${cy}px`;
+            document.body.appendChild(p);
+            const ang = (Math.PI * 2 * i) / 24;
+            const dist = 60 + Math.random() * 110;
+            p.animate(
+                [
+                    { transform: 'translate(0,0) scale(1.2)', opacity: 1 },
+                    { transform: `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist + 35}px) scale(0.2)`, opacity: 0 },
+                ],
+                { duration: 750 + Math.random() * 250, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            ).onfinish = () => p.remove();
+        }
+    };
+
+    document.querySelector('.holiday-nye-bar')?.addEventListener('click', (e) => {
+        launchFireworks(e.clientX, e.clientY);
+        showToastChip(e.clientX, e.clientY + 35, '🎆 Happy Early 2027!');
+    });
+
+    // ------------------------------------------------------------------
+    // 19. Reindeer Stampede (Tap Caleb's Corner logo 5x fast)
+    // ------------------------------------------------------------------
+    let logoTaps = 0;
+    let logoTapTimer = null;
+    document.querySelector('.co-brand')?.addEventListener('click', (e) => {
+        logoTaps += 1;
+        clearTimeout(logoTapTimer);
+        logoTapTimer = setTimeout(() => { logoTaps = 0; }, 1200);
+        if (logoTaps >= 5) {
+            e.preventDefault();
+            logoTaps = 0;
+            sfxGift();
+            showToastChip(window.innerWidth / 2, 110, '🦌 REINDEER STAMPEDE!');
+            for (let i = 0; i < 6; i++) {
+                const rd = document.createElement('div');
+                rd.className = 'holiday-reindeer';
+                rd.textContent = '🦌💨';
+                rd.style.top = `${15 + i * 12}%`;
+                rd.style.left = `${window.innerWidth + 40}px`;
+                document.body.appendChild(rd);
+                rd.animate(
+                    [
+                        { transform: 'translateX(0)' },
+                        { transform: `translateX(-${window.innerWidth + 240}px)` },
+                    ],
+                    { duration: 1800 + i * 180, delay: i * 110, easing: 'linear' }
+                ).onfinish = () => rd.remove();
+            }
+        }
+    });
+
+    // ------------------------------------------------------------------
+    // 20. Clash Royale "Freeze Spell"
+    // ------------------------------------------------------------------
+    const freezeOverlay = document.getElementById('holiday-freeze-overlay');
+    function castFreezeSpell() {
+        if (!freezeOverlay) return;
+        playTone(1318, 0.25, 'sine', 0.07);
+        freezeOverlay.classList.add('is-frozen');
+        showToastChip(window.innerWidth / 2, window.innerHeight / 2, '❄️ FREEZE SPELL! (2s)');
+        setTimeout(() => {
+            freezeOverlay.classList.remove('is-frozen');
+            sfxSnap();
+        }, 2100);
+    }
+    document.querySelectorAll('[data-cast-freeze]').forEach((b) => b.addEventListener('click', castFreezeSpell));
+
+    // ------------------------------------------------------------------
+    // 21. Shared 2027 Wish Wall & Milk/Cookies Counter
+    // ------------------------------------------------------------------
+    const cozyWall = document.getElementById('holiday-cozy-wall');
+    const candlesGrid = document.getElementById('holiday-candles-grid');
+    const cookieCountEl = document.getElementById('holiday-cookie-count');
+    const cookieBtn = document.getElementById('holiday-cookie-btn');
+    const wishForm = document.getElementById('holiday-wish-form');
+
+    const appendCandle = (w) => {
+        if (!candlesGrid) return;
+        const pill = document.createElement('span');
+        pill.className = 'holiday-candle-pill';
+        const safeName = (w.name || 'Friend').replace(/[<>&"]/g, '');
+        const safeWish = (w.wish || '').replace(/[<>&"]/g, '');
+        pill.innerHTML = `<span class="holiday-candle-flame">🕯️</span><strong>${safeName}:</strong> <span>${safeWish}</span>`;
+        candlesGrid.prepend(pill);
+    };
+
+    if (cozyWall) {
+        const funUrl = cozyWall.dataset.funUrl;
+        const wishUrl = cozyWall.dataset.wishUrl;
+        const cookieUrl = cozyWall.dataset.cookieUrl;
+        const csrf = document.querySelector('#holiday-note-template')?.content.querySelector('[name="_token"]')?.value || '';
+
+        if (funUrl) {
+            fetch(funUrl, { headers: { Accept: 'application/json' } })
+                .then((r) => r.json())
+                .then((d) => {
+                    if (cookieCountEl) cookieCountEl.textContent = String(d.cookies ?? 0);
+                    (d.wishes || []).slice().reverse().forEach(appendCandle);
+                })
+                .catch(() => {});
+        }
+
+        cookieBtn?.addEventListener('click', async (e) => {
+            sfxPop();
+            if (cookieCountEl) cookieCountEl.textContent = String((Number(cookieCountEl.textContent) || 0) + 1);
+            showToastChip(e.clientX, e.clientY, '🍪 Cookie left for Santa!');
+            if (cookieUrl) {
+                try {
+                    const r = await fetch(cookieUrl, {
+                        method: 'POST',
+                        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+                    });
+                    const d = await r.json();
+                    if (d.ok && cookieCountEl) cookieCountEl.textContent = String(d.cookies);
+                } catch (_) {}
+            }
+        });
+
+        wishForm?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('holiday-wish-name')?.value?.trim() || '';
+            const wish = document.getElementById('holiday-wish-text')?.value?.trim() || '';
+            if (!wish) return;
+            sfxGift();
+            appendCandle({ name: name || 'Friend', wish });
+            document.getElementById('holiday-wish-text').value = '';
+            if (wishUrl) {
+                try {
+                    await fetch(wishUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+                        body: JSON.stringify({ name, wish }),
+                    });
+                } catch (_) {}
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // 22. Secret Santa Roulette, Elf Name, Fireplace & Holiday Card PNG
+    // ------------------------------------------------------------------
+    function openRoulette() {
+        const PRIZES = ['👑 VIP Crown', '🥙 Virtual Shawarma', '⚔️ 1v1 Caleb in CR', '📣 Free Shoutout', '🪨 Santa Coal', '🎁 Bonus Luck 2027'];
+        openSheet(`
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h5 fw-bold mb-0">🎰 Secret Santa Roulette</h3>
+                <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
+            </div>
+            <div class="p-4 my-3 rounded-4 border border-2 border-dark text-center bg-white">
+                <div id="holiday-roulette-slot" class="fs-4 fw-bold">🎁 Ready to spin!</div>
+            </div>
+            <button type="button" id="holiday-roulette-spin" class="btn btn-dark w-100 rounded-pill py-2 fw-bold">Spin the Wheel 🎰</button>
+        `);
+        const slot = sheetBody.querySelector('#holiday-roulette-slot');
+        const spinBtn = sheetBody.querySelector('#holiday-roulette-spin');
+        spinBtn?.addEventListener('click', () => {
+            spinBtn.disabled = true;
+            let ticks = 0;
+            const iv = setInterval(() => {
+                ticks += 1;
+                if (slot) slot.textContent = PRIZES[ticks % PRIZES.length];
+                playTone(400 + ticks * 25, 0.05, 'triangle', 0.04);
+                if (ticks >= 16) {
+                    clearInterval(iv);
+                    const win = PRIZES[Math.floor(Math.random() * PRIZES.length)];
+                    if (slot) slot.textContent = win;
+                    sfxGift();
+                    launchConfetti();
+                    spinBtn.disabled = false;
+                    spinBtn.textContent = 'Spin Again 🎰';
+                }
+            }, 85);
+        });
+    }
+
+    function openElfGenerator() {
+        const ADJ = ['Jollof-Powered', 'Sparkly', 'Hyper', 'Midnight', 'Clash-Master', 'Cocoa-Fueled', 'Pixel-Pushing', 'Turbo', 'Golden', 'Frosty', 'No-Sleep', 'Legendary'];
+        const NOUN = ['Tinker Elf', 'Code Wizard', 'Snow Slinger', 'Gift Ninja', 'Cookie Bandit', 'Star Polisher'];
+        openSheet(`
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h5 fw-bold mb-0">🧝 Your Christmas Elf Name</h3>
+                <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
+            </div>
+            <input type="text" id="holiday-elf-name" maxlength="30" class="form-control mb-2" placeholder="Your first name">
+            <select id="holiday-elf-month" class="form-select mb-3">
+                ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m, i) => `<option value="${i}">${m}</option>`).join('')}
+            </select>
+            <div id="holiday-elf-out" class="mb-3"></div>
+            <button type="button" id="holiday-elf-go" class="btn btn-dark w-100 rounded-pill py-2 fw-bold">Reveal My Elf Title 🧝</button>
+        `);
+        sheetBody.querySelector('#holiday-elf-go')?.addEventListener('click', () => {
+            const n = sheetBody.querySelector('#holiday-elf-name')?.value?.trim() || 'Friend';
+            const m = Number(sheetBody.querySelector('#holiday-elf-month')?.value || 0);
+            const title = `${ADJ[m % ADJ.length]} ${NOUN[n.length % NOUN.length]}`;
+            sfxGift();
+            sheetBody.querySelector('#holiday-elf-out').innerHTML = `
+                <div class="alert alert-success text-center mb-0">
+                    <div class="small text-muted">${n}'s official elf name:</div>
+                    <div class="fs-5 fw-bold">${title}</div>
+                </div>
+            `;
+        });
+    }
+
+    function openFireplace() {
+        let crackleIv = null;
+        openSheet(`
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h5 fw-bold mb-0">🔥 Cozy Corner Fireplace</h3>
+                <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
+            </div>
+            <div class="holiday-fireplace-box mb-3">
+                <div class="holiday-fire-flames">🔥🔥🔥</div>
+                <div class="fw-bold mt-2">Warming up Caleb's Corner...</div>
+                <div class="small opacity-75">Tap below to toggle cozy fire crackles</div>
+            </div>
+            <button type="button" id="holiday-fire-toggle" class="btn btn-warning w-100 rounded-pill fw-bold">Start Crackling 🔥</button>
+        `);
+        const btn = sheetBody.querySelector('#holiday-fire-toggle');
+        btn?.addEventListener('click', () => {
+            if (crackleIv) {
+                clearInterval(crackleIv);
+                crackleIv = null;
+                btn.textContent = 'Start Crackling 🔥';
+                return;
+            }
+            btn.textContent = 'Stop Crackling';
+            crackleIv = setInterval(() => {
+                if (!document.body.contains(btn)) { clearInterval(crackleIv); return; }
+                if (soundOn) playTone(90 + Math.random() * 140, 0.04, 'sawtooth', 0.02);
+            }, 180);
+        });
+    }
+
+    function openPolaroidMaker() {
+        openSheet(`
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h5 fw-bold mb-0">📸 Holiday Card Maker</h3>
+                <button type="button" class="btn-close" data-holiday-close aria-label="Close"></button>
+            </div>
+            <p class="small text-muted mb-2">Create a festive Caleb's Corner card to share on WhatsApp Status!</p>
+            <input type="text" id="holiday-card-msg" maxlength="55" class="form-control mb-3" value="Merry Christmas from Caleb's Corner!">
+            <button type="button" id="holiday-card-dl" class="btn btn-dark w-100 rounded-pill py-2 fw-bold">Download Card PNG 📸</button>
+        `);
+        sheetBody.querySelector('#holiday-card-dl')?.addEventListener('click', () => {
+            const msg = sheetBody.querySelector('#holiday-card-msg')?.value?.trim() || "Merry Christmas from Caleb's Corner!";
+            const c = document.createElement('canvas');
+            c.width = 720;
+            c.height = 900;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0d1526';
+            ctx.fillRect(0, 0, 720, 900);
+            ctx.fillStyle = '#fbf8f2';
+            ctx.fillRect(50, 60, 620, 760);
+            ctx.strokeStyle = '#17150f';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(50, 60, 620, 760);
+            ctx.fillStyle = '#ff5b3a';
+            ctx.fillRect(90, 110, 540, 440);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 54px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText("🎄 CALEB'S CORNER", 360, 310);
+            ctx.font = 'bold 34px system-ui, sans-serif';
+            ctx.fillText('2026 CHRISTMAS VIP', 360, 375);
+            ctx.fillStyle = '#17150f';
+            ctx.font = 'bold 30px system-ui, sans-serif';
+            ctx.fillText(msg.slice(0, 32), 360, 650);
+            if (msg.length > 32) ctx.fillText(msg.slice(32), 360, 695);
+            ctx.fillStyle = '#1f8a63';
+            ctx.font = 'bold 24px monospace';
+            ctx.fillText('Built with snow & Hog 2.6 Cycle', 360, 770);
+
+            const a = document.createElement('a');
+            a.download = 'calebs-corner-christmas.png';
+            a.href = c.toDataURL('image/png');
+            a.click();
+            sfxGift();
+        });
+    }
 }

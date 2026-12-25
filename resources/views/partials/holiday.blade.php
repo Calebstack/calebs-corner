@@ -4,6 +4,13 @@
 
 <canvas id="holiday-snow-canvas" aria-hidden="true"></canvas>
 <canvas id="holiday-frost-canvas" class="holiday-frost-canvas" aria-hidden="true"></canvas>
+<div id="holiday-frost-bar" class="holiday-frost-bar d-none">
+    <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold is-active" data-frost-mode="erase">🧽 Wipe</button>
+    <button type="button" class="btn btn-sm btn-outline-light rounded-pill fw-semibold" data-frost-mode="draw">🖌️ Draw Snow</button>
+    <button type="button" class="btn btn-sm btn-warning rounded-pill fw-semibold" data-frost-clear>Reset</button>
+    <button type="button" class="btn btn-sm btn-danger rounded-pill fw-semibold" data-frost-close>Done</button>
+</div>
+<div id="holiday-freeze-overlay" class="holiday-freeze-overlay" aria-hidden="true"></div>
 <div id="holiday-icicles" class="holiday-icicles" aria-hidden="true"></div>
 <div id="holiday-sleigh" class="holiday-sleigh" aria-hidden="true">🎅🛷🦌✨</div>
 <div id="holiday-snowman-stage" class="holiday-snowman-stage" aria-live="polite"></div>
@@ -49,6 +56,41 @@
     </div>
 </section>
 
+<section class="pub-section pb-0" id="holiday-cozy-wall" data-fun-url="{{ route('holiday-fun.state') }}" data-wish-url="{{ route('holiday-wishes.store') }}" data-cookie-url="{{ route('holiday-cookies.store') }}">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="holiday-wish-card h-100">
+                    <span class="eyebrow" style="color:rgba(251,248,242,.65)">2027 Wish Wall</span>
+                    <h2 class="h4 fw-bold mt-1 mb-2 text-white">🕯️ Light a Candle &amp; Make a Wish</h2>
+                    <div id="holiday-candles-grid" class="holiday-candles-grid mb-3"></div>
+                    <form id="holiday-wish-form" class="d-flex flex-column flex-sm-row gap-2">
+                        <input type="text" id="holiday-wish-name" maxlength="40" class="form-control form-control-sm" placeholder="Name (optional)" style="max-width:150px">
+                        <input type="text" id="holiday-wish-text" maxlength="120" required class="form-control form-control-sm flex-fill" placeholder="Your 2027 wish (e.g. More wins &amp; peace!)">
+                        <button type="submit" class="btn btn-sm btn-warning fw-bold px-3 flex-shrink-0">Light 🕯️</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="holiday-cookie-card h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <span class="eyebrow">Santa's Snack Counter</span>
+                        <h2 class="h4 fw-bold mt-1 mb-1">🍪 Milk &amp; Cookies</h2>
+                        <p class="small text-muted-cc mb-3">Tap to leave a cookie for Santa — shared live with everyone!</p>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between gap-3">
+                        <div>
+                            <div class="h2 fw-bold mb-0" id="holiday-cookie-count">0</div>
+                            <div class="small text-muted-cc">cookies left so far</div>
+                        </div>
+                        <button type="button" id="holiday-cookie-btn" class="btn-ink">Leave a Cookie 🍪</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 <section class="pub-section holiday-note-section">
     <div class="container">
         <div class="holiday-note-banner d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
@@ -64,7 +106,7 @@
     </div>
 </section>
 
-<nav class="holiday-dock" aria-label="Holiday controls">
+<nav class="holiday-dock" aria-label="Holiday controls" data-scores-url="{{ route('holiday-crown-scores.index') }}" data-scores-store="{{ route('holiday-crown-scores.store') }}">
     <button type="button" id="holiday-btn-snowball" class="holiday-dock-btn">
         <span>❄️</span>
         <span class="d-none d-sm-inline">Snowball</span>
@@ -78,8 +120,8 @@
         <span>🧊</span>
         <span class="d-none d-sm-inline">Frost</span>
     </button>
-    <button type="button" id="holiday-btn-sound" class="holiday-dock-btn" title="8-bit Christmas Jukebox & SFX">
-        <span id="holiday-sound-icon">🔇</span>
+    <button type="button" id="holiday-btn-sound" class="holiday-dock-btn is-active" title="Christmas Music &amp; SFX">
+        <span id="holiday-sound-icon">🔊</span>
     </button>
     <button type="button" id="holiday-btn-toybox" class="holiday-dock-btn">
         <span>🎮</span>
@@ -126,15 +168,40 @@
             <strong>5-Gift Quest</strong>
             <small data-toy-gift-status>0/5 found</small>
         </button>
-        <button type="button" class="holiday-toy-tile" data-toy="sleigh">
-            <span class="toy-ico">🛷</span>
-            <strong>Summon Santa</strong>
-            <small>Flyby + sparkles</small>
+        <button type="button" class="holiday-toy-tile" data-toy="leaderboard">
+            <span class="toy-ico">🏆</span>
+            <strong>Crown Leaderboard</strong>
+            <small>Top scores &amp; players</small>
         </button>
         <button type="button" class="holiday-toy-tile" data-toy="blizzard">
             <span class="toy-ico">🌨️</span>
             <strong>Blizzard Mode</strong>
             <small>Or shake phone!</small>
+        </button>
+        <button type="button" class="holiday-toy-tile" data-toy="roulette">
+            <span class="toy-ico">🎰</span>
+            <strong>Secret Santa</strong>
+            <small>Spin for a prize</small>
+        </button>
+        <button type="button" class="holiday-toy-tile" data-toy="elf">
+            <span class="toy-ico">🧝</span>
+            <strong>Elf Name</strong>
+            <small>Get your elf title</small>
+        </button>
+        <button type="button" class="holiday-toy-tile" data-toy="freeze">
+            <span class="toy-ico">🧊</span>
+            <strong>Freeze Spell</strong>
+            <small>Clash Royale ice!</small>
+        </button>
+        <button type="button" class="holiday-toy-tile" data-toy="fireplace">
+            <span class="toy-ico">🔥</span>
+            <strong>Cozy Fireplace</strong>
+            <small>Crackling fire</small>
+        </button>
+        <button type="button" class="holiday-toy-tile" data-toy="polaroid">
+            <span class="toy-ico">📸</span>
+            <strong>Holiday Card</strong>
+            <small>Download PNG</small>
         </button>
     </div>
 </template>

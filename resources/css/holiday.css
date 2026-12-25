@@ -91,13 +91,17 @@ body.is-holiday {
     100% { transform: rotate(0deg) scale(1); }
 }
 
-/* Snow Caps on Nav Pill & Cards (Roll-off on touch/hover) */
+/* Snow Caps on Nav Pill, Hero Top Elements & Cards (Roll-off on touch/hover) */
 body.is-holiday .co-pill,
 body.is-holiday .bento .bt,
 body.is-holiday .fun-card,
 body.is-holiday .tool-card,
 body.is-holiday .cta-band,
-body.is-holiday .arena {
+body.is-holiday .arena,
+body.is-holiday .holiday-nye-bar,
+body.is-holiday .status-chip,
+body.is-holiday .about-hero h1,
+body.is-holiday .about-hero .eyebrow {
     position: relative;
 }
 
@@ -1019,26 +1023,217 @@ body.is-holiday.is-snowglobe .holiday-tree-card {
     100% { box-shadow: 0 0 0 18px rgba(255, 91, 58, 0); }
 }
 
-/* Waving Corner Snowman */
+/* Waving & Draggable Snowman */
 .holiday-snowman-stage {
     position: fixed;
-    right: 0.75rem;
-    bottom: 4.8rem;
+    inset: 0;
     z-index: 60;
     pointer-events: none;
+    overflow: hidden;
 }
 
 .holiday-snowman-widget {
     pointer-events: auto;
-    position: relative;
-    width: 82px;
+    position: fixed;
+    width: 84px;
     text-align: center;
-    cursor: pointer;
-    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.22));
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.24));
+}
+
+.holiday-snowman-widget:active {
+    cursor: grabbing;
+}
+
+.holiday-snowman-widget.is-idle {
     animation: holiday-snowman-wave 2.4s ease-in-out infinite;
 }
 
 @keyframes holiday-snowman-wave {
     0%, 100% { transform: rotate(-3deg) translateY(0); }
     50% { transform: rotate(4deg) translateY(-4px); }
+}
+
+/* Upgraded Crown Arcade Styling */
+.holiday-arcade-overlay {
+    background: radial-gradient(circle at 20% 20%, rgba(62, 99, 221, 0.35), transparent 50%),
+                radial-gradient(circle at 80% 10%, rgba(255, 91, 58, 0.28), transparent 45%),
+                linear-gradient(180deg, #0b1428 0%, #132242 100%);
+}
+
+.holiday-arcade-overlay.is-bomb-hit {
+    animation: holiday-arcade-shake 0.3s ease;
+}
+
+@keyframes holiday-arcade-shake {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-8px, 4px); }
+    50% { transform: translate(8px, -4px); }
+    75% { transform: translate(-6px, -2px); }
+}
+
+.holiday-arcade-item.is-crown {
+    background: radial-gradient(circle, rgba(255, 214, 90, 0.38), rgba(255, 214, 90, 0.1));
+    border-color: #ffd65a;
+    box-shadow: 0 0 18px rgba(255, 214, 90, 0.45);
+}
+
+.holiday-arcade-item.is-star {
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.45), rgba(255, 214, 90, 0.18));
+    border-color: #ffffff;
+    box-shadow: 0 0 22px rgba(255, 255, 255, 0.55);
+}
+
+.holiday-arcade-item.is-bomb {
+    background: radial-gradient(circle, rgba(255, 91, 58, 0.42), rgba(255, 91, 58, 0.12));
+    border-color: #ff5b3a;
+    box-shadow: 0 0 16px rgba(255, 91, 58, 0.45);
+}
+
+.holiday-lb-list {
+    max-height: 210px;
+    overflow-y: auto;
+    text-align: left;
+    border-radius: 14px;
+    border: 1.5px solid rgba(23, 21, 15, 0.15);
+    background: #fff;
+    padding: 0.4rem 0.65rem;
+}
+
+.holiday-lb-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.3rem 0;
+    font-size: 0.82rem;
+    border-bottom: 1px dashed rgba(23, 21, 15, 0.1);
+}
+
+.holiday-lb-row:last-child {
+    border-bottom: 0;
+}
+
+/* Frost Brush Toolbar */
+.holiday-frost-bar {
+    position: fixed;
+    top: max(0.85rem, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 85;
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.4rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(23, 21, 15, 0.9);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* Clash Royale Freeze Spell Overlay */
+.holiday-freeze-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 92;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at center, rgba(165, 224, 255, 0.25), rgba(56, 152, 236, 0.55));
+    box-shadow: inset 0 0 80px rgba(180, 235, 255, 0.9);
+    backdrop-filter: blur(2px);
+    transition: opacity 0.25s ease;
+}
+
+.holiday-freeze-overlay.is-frozen {
+    opacity: 1;
+}
+
+/* Wish Wall & Milk/Cookies Cards */
+.holiday-wish-card {
+    background: linear-gradient(145deg, #17150f, #242136);
+    color: #fbf8f2;
+    border: 2px solid #17150f;
+    border-radius: 24px;
+    padding: 1.5rem;
+    box-shadow: 6px 6px 0 #ff5b3a;
+}
+
+.holiday-cookie-card {
+    background: #fff9ec;
+    color: #17150f;
+    border: 2px solid #17150f;
+    border-radius: 24px;
+    padding: 1.5rem;
+    box-shadow: 6px 6px 0 #17150f;
+}
+
+body.is-holiday.is-snowglobe .holiday-cookie-card {
+    background: rgba(23, 33, 56, 0.94) !important;
+    color: #f3f6ff !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+.holiday-candles-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.holiday-candle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 214, 90, 0.35);
+    font-size: 0.78rem;
+    color: #fbf8f2;
+}
+
+.holiday-candle-flame {
+    display: inline-block;
+    animation: holiday-flicker 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes holiday-flicker {
+    0% { transform: scale(1) rotate(-3deg); opacity: 0.85; }
+    100% { transform: scale(1.18) rotate(3deg); opacity: 1; }
+}
+
+/* Fireworks & Reindeer Stampede */
+.holiday-firework,
+.holiday-reindeer {
+    position: fixed;
+    pointer-events: none;
+    z-index: 88;
+}
+
+.holiday-firework {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.holiday-reindeer {
+    font-size: 2.3rem;
+    white-space: nowrap;
+}
+
+/* Cozy Fireplace Visual */
+.holiday-fireplace-box {
+    background: linear-gradient(180deg, #2a1810, #170d08);
+    border: 3px solid #17150f;
+    border-radius: 20px;
+    padding: 1.5rem;
+    text-align: center;
+    color: #fbf8f2;
+}
+
+.holiday-fire-flames {
+    font-size: 3.2rem;
+    animation: holiday-flicker 0.35s ease-in-out infinite alternate;
 }

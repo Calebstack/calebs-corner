@@ -98,4 +98,39 @@ class HolidayModeTest extends TestCase
             ->assertJsonCount(1, 'ornaments')
             ->assertJsonPath('ornaments.0.author', 'Tunde');
     }
+
+    public function test_visitor_can_save_and_view_crown_arcade_leaderboard(): void
+    {
+        $this->postJson(route('holiday-crown-scores.store'), [
+            'username' => 'HogMaster',
+            'score' => 240,
+        ])->assertCreated()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('total_players', 1)
+            ->assertJsonPath('scores.0.username', 'HogMaster');
+
+        $this->getJson(route('holiday-crown-scores.index'))
+            ->assertOk()
+            ->assertJsonPath('total_players', 1)
+            ->assertJsonPath('scores.0.score', 240);
+    }
+
+    public function test_visitor_can_light_wish_candle_and_leave_cookie(): void
+    {
+        $this->postJson(route('holiday-wishes.store'), [
+            'name' => 'Ada',
+            'wish' => 'Big wins in 2027!',
+        ])->assertCreated()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('wish.name', 'Ada');
+
+        $this->postJson(route('holiday-cookies.store'))
+            ->assertOk()
+            ->assertJsonPath('cookies', 1);
+
+        $this->getJson(route('holiday-fun.state'))
+            ->assertOk()
+            ->assertJsonPath('cookies', 1)
+            ->assertJsonCount(1, 'wishes');
+    }
 }

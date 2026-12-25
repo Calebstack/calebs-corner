@@ -147,8 +147,9 @@
                     </div>
                     <p class="text-center mt-3 mb-0 small" style="color:rgba(251,248,242,.72);font-family:var(--font-mono)">HOG 2.6 CYCLE &middot; ALLEGEDLY UNBEATABLE</p>
                     @if (config('app.holiday_mode', true))
-                        <div class="text-center mt-3">
+                        <div class="d-flex justify-content-center align-items-center gap-3 mt-3 flex-wrap">
                             <button type="button" class="holiday-gift" data-gift-id="5" aria-label="Open Christmas gift 5"></button>
+                            <button type="button" class="btn btn-sm btn-info fw-bold rounded-pill px-3" data-cast-freeze>❄️ Cast Freeze Spell</button>
                         </div>
                     @endif
                 </div>
