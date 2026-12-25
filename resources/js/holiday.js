@@ -57,7 +57,7 @@ export function initHolidayMode() {
     let blizzardUntil = 0;
     if (canvas && !reduceMotion) {
         const ctx = canvas.getContext('2d');
-        const count = isMobile ? 42 : 78;
+        const count = isMobile ? 58 : 96;
         let w = 0;
         let h = 0;
         const flakes = [];
@@ -466,16 +466,17 @@ export function initHolidayMode() {
     });
 
     // ------------------------------------------------------------------
-    // 8. New Year's Eve Live Countdown Pill
+    // 8. New Year's Eve Live Countdown Pill (with Seconds)
     // ------------------------------------------------------------------
     const nyeEl = document.getElementById('holiday-nye-countdown');
     if (nyeEl) {
         const targetTs = new Date('2027-01-01T00:00:00').getTime();
         let celebrated = false;
+        const pad = (n) => String(n).padStart(2, '0');
         const updateCountdown = () => {
             const diff = targetTs - Date.now();
             if (diff <= 0) {
-                nyeEl.textContent = '· Happy 2027! 🎆';
+                nyeEl.textContent = 'Happy 2027! 🎆';
                 if (!celebrated) {
                     celebrated = true;
                     launchConfetti();
@@ -486,11 +487,35 @@ export function initHolidayMode() {
             const h = Math.floor((diff % 86400000) / 3600000);
             const m = Math.floor((diff % 3600000) / 60000);
             const s = Math.floor((diff % 60000) / 1000);
-            nyeEl.textContent = d > 0 ? `· ${d}d ${h}h ${m}m to 2027` : `· ${h}h ${m}m ${s}s to 2027`;
+            nyeEl.textContent = `${pad(d)}d : ${pad(h)}h : ${pad(m)}m : ${pad(s)}s`;
         };
         updateCountdown();
         setInterval(updateCountdown, 1000);
     }
+
+    // Snowy burst when mobile hamburger menu is opened
+    const burgerBtn = document.querySelector('[data-pubnav-toggle]');
+    burgerBtn?.addEventListener('click', () => {
+        if (reduceMotion) return;
+        const rect = burgerBtn.getBoundingClientRect();
+        for (let i = 0; i < 10; i++) {
+            const flake = document.createElement('span');
+            flake.className = 'holiday-burger-flake';
+            flake.textContent = i % 3 === 0 ? '🎄' : '❄️';
+            flake.style.left = `${rect.left + rect.width / 2}px`;
+            flake.style.top = `${rect.bottom}px`;
+            document.body.appendChild(flake);
+            const dx = (Math.random() - 0.5) * 140;
+            const dy = 40 + Math.random() * 110;
+            flake.animate(
+                [
+                    { transform: 'translate(0,0) scale(0.6)', opacity: 1 },
+                    { transform: `translate(${dx}px, ${dy}px) scale(1.1) rotate(${Math.random() * 180}deg)`, opacity: 0 },
+                ],
+                { duration: 750 + Math.random() * 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            ).onfinish = () => flake.remove();
+        }
+    });
 
     // ------------------------------------------------------------------
     // 9. Draggable / Tappable Santa Hat on Photo Arch

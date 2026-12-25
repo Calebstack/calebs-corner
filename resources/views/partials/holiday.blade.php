@@ -4,7 +4,7 @@
 
 <canvas id="holiday-snow-canvas" aria-hidden="true"></canvas>
 
-<section class="pub-section pt-0">
+<section class="pub-section holiday-note-section">
     <div class="container">
         <div class="holiday-note-banner d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
             <div>

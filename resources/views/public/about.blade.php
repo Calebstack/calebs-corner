@@ -30,7 +30,16 @@
         ['Cloud', 'bi-cloud-fill', 'tone-green', ['AWS', 'Docker']],
         ['Design', 'bi-vector-pen', 'tone-butter', ['UI / UX', 'Graphic design', 'Magazine layouts']],
     ];
-    $deck = [['bi-lightning-charge-fill', 3], ['bi-shield-fill', 4], ['bi-fire', 4], ['bi-snow', 2], ['bi-bug-fill', 1], ['bi-gem', 5], ['bi-stars', 3], ['bi-balloon-fill', 5]];
+    $deck = [
+        ['Hog Rider', 'hog-rider.png', 4],
+        ['Musketeer', 'musketeer.png', 4],
+        ['Cannon', 'cannon.png', 3],
+        ['Ice Golem', 'ice-golem.png', 2],
+        ['Ice Spirit', 'ice-spirit.png', 1],
+        ['Skeletons', 'skeletons.png', 1],
+        ['Fireball', 'fireball.png', 4],
+        ['The Log', 'the-log.png', 2],
+    ];
 @endphp
 
 <section class="about-hero">
@@ -128,15 +137,15 @@
                     </div>
                 </div>
                 <div class="col-lg-6">
-                    <div class="deck" aria-hidden="true">
-                        @foreach ($deck as $i => [$icon, $cost])
-                            <div class="rcard" style="--r: {{ ($i % 2 ? 1 : -1) * (2 + $i % 3) }}deg; --i: {{ $i }}">
+                    <div class="deck">
+                        @foreach ($deck as $i => [$name, $img, $cost])
+                            <div class="rcard" title="{{ $name }} ({{ $cost }} Elixir)" style="--r: {{ ($i % 2 ? 1 : -1) * (2 + $i % 3) }}deg; --i: {{ $i }}">
                                 <span class="cost"><i class="bi bi-droplet-fill"></i>{{ $cost }}</span>
-                                <i class="bi {{ $icon }} glyph"></i>
+                                <img class="rcard-img" src="{{ asset('images/cards/'.$img) }}" alt="{{ $name }}" loading="lazy">
                             </div>
                         @endforeach
                     </div>
-                    <p class="text-center mt-3 mb-0 small" style="color:rgba(251,248,242,.55);font-family:var(--font-mono)">MY DECK &middot; ALLEGEDLY UNBEATABLE</p>
+                    <p class="text-center mt-3 mb-0 small" style="color:rgba(251,248,242,.72);font-family:var(--font-mono)">HOG 2.6 CYCLE &middot; ALLEGEDLY UNBEATABLE</p>
                     @if (config('app.holiday_mode', true))
                         <div class="text-center mt-3">
                             <button type="button" class="holiday-gift" data-gift-id="5" aria-label="Open Christmas gift 5"></button>

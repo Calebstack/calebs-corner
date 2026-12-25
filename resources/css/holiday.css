@@ -259,12 +259,92 @@ body.is-snowball-mode {
 }
 
 /* Inline "Leave a Note" Banner */
+.holiday-note-section {
+    padding-top: clamp(2.5rem, 6vw, 4.5rem) !important;
+    padding-bottom: clamp(2rem, 5vw, 3.5rem) !important;
+}
+
 .holiday-note-banner {
     background: linear-gradient(135deg, #fff6e0 0%, #ffe8e1 100%);
     border: 2px solid #17150f;
     border-radius: 24px;
-    padding: 1.5rem;
+    padding: clamp(1.35rem, 3vw, 2rem);
     box-shadow: 0 6px 0 #17150f;
+}
+
+/* New Year's Eve Countdown Bar (under fairy lights) */
+.holiday-nye-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 0.45rem 1rem 0.2rem;
+    position: relative;
+    z-index: 25;
+}
+
+.holiday-nye-bar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem 0.75rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 999px;
+    background: #17150f;
+    color: #fbf8f2;
+    border: 2px solid #ffd65a;
+    box-shadow: 0 6px 18px rgba(23, 21, 15, 0.16);
+    font-size: 0.86rem;
+}
+
+.holiday-nye-label {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.holiday-nye-digits {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 0.92rem;
+    color: #ffd65a;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+}
+
+/* Hog 2.6 Cycle Card Images */
+.rcard {
+    padding: 0.35rem;
+    overflow: visible;
+}
+
+.rcard-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 10px;
+    display: block;
+    pointer-events: none;
+}
+
+/* Snowy Marquee & Hamburger Menu Accents */
+body.is-holiday .marquee-band {
+    border-top: 3px dashed rgba(255, 255, 255, 0.75);
+    border-bottom: 3px dashed rgba(255, 255, 255, 0.75);
+}
+
+body.is-holiday .co-pubnav.is-open .nav-sheet {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(240, 247, 255, 0.98));
+    border: 2px solid #17150f;
+    border-radius: 20px;
+    padding: 0.85rem 0.65rem !important;
+    margin-top: 0.45rem;
+    box-shadow: 0 12px 28px rgba(23, 21, 15, 0.14);
+}
+
+.holiday-burger-flake {
+    position: fixed;
+    pointer-events: none;
+    z-index: 90;
+    font-size: 1rem;
 }
 
 /* Mobile-First Floating Holiday Dock */
@@ -412,12 +492,50 @@ body.is-holiday.is-snowglobe {
 }
 
 body.is-holiday.is-snowglobe .co-pubnav {
-    background: rgba(13, 21, 38, 0.85);
+    background: rgba(13, 21, 38, 0.9);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+body.is-holiday.is-snowglobe .co-brand-name {
+    color: #ffffff !important;
+}
+
+body.is-holiday.is-snowglobe .co-brand-text small {
+    color: rgba(235, 242, 255, 0.72) !important;
+}
+
+body.is-holiday.is-snowglobe .btn-login-nav {
+    background: #ff5b3a;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+body.is-holiday.is-snowglobe .nav-burger {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+body.is-holiday.is-snowglobe .nav-burger span {
+    background: #ffffff;
+}
+
+body.is-holiday.is-snowglobe .co-pubnav.is-open .nav-sheet {
+    background: rgba(19, 30, 52, 0.98);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+body.is-holiday.is-snowglobe .nav-sheet a {
+    color: #f3f6ff;
+}
+
+body.is-holiday.is-snowglobe .nav-sheet a.is-active {
+    background: #ffd65a;
+    color: #17150f;
 }
 
 body.is-holiday.is-snowglobe .co-pill {
     background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.22);
 }
 
 body.is-holiday.is-snowglobe .co-pill a {
@@ -429,7 +547,22 @@ body.is-holiday.is-snowglobe .co-pill a.is-active {
     color: #fff;
 }
 
+body.is-holiday.is-snowglobe .holiday-nye-bar {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: #ffd65a;
+    color: #ffffff;
+}
+
+body.is-holiday.is-snowglobe .status-chip,
+body.is-holiday.is-snowglobe .vip-sign,
+body.is-holiday.is-snowglobe .sticker {
+    background: rgba(23, 33, 56, 0.92) !important;
+    color: #f3f6ff !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
 body.is-holiday.is-snowglobe .hero-name,
+body.is-holiday.is-snowglobe .hero-name .ch,
 body.is-holiday.is-snowglobe .pub-h2,
 body.is-holiday.is-snowglobe h1,
 body.is-holiday.is-snowglobe h2,
@@ -439,10 +572,22 @@ body.is-holiday.is-snowglobe .fact strong {
     color: #ffffff;
 }
 
+body.is-holiday.is-snowglobe .hero-name .ch:nth-child(2) {
+    color: #ff6b4a;
+}
+
 body.is-holiday.is-snowglobe .hero-lead,
 body.is-holiday.is-snowglobe .text-muted-cc,
-body.is-holiday.is-snowglobe .fact small {
-    color: rgba(235, 242, 255, 0.78) !important;
+body.is-holiday.is-snowglobe .fact small,
+body.is-holiday.is-snowglobe .bento .bt p,
+body.is-holiday.is-snowglobe .big-fact p,
+body.is-holiday.is-snowglobe .eyebrow {
+    color: rgba(235, 242, 255, 0.82) !important;
+}
+
+body.is-holiday.is-snowglobe .hero-lead strong {
+    color: #ffd65a;
+    background: rgba(255, 214, 90, 0.16);
 }
 
 body.is-holiday.is-snowglobe .bento .bt,
@@ -450,9 +595,55 @@ body.is-holiday.is-snowglobe .tl2-card,
 body.is-holiday.is-snowglobe .fact,
 body.is-holiday.is-snowglobe .tool-card,
 body.is-holiday.is-snowglobe .holiday-note-banner {
-    background: rgba(23, 33, 56, 0.9) !important;
+    background: rgba(23, 33, 56, 0.94) !important;
     color: #f3f6ff !important;
-    border-color: rgba(255, 255, 255, 0.22) !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    box-shadow: 5px 5px 0 rgba(255, 214, 90, 0.28) !important;
+}
+
+body.is-holiday.is-snowglobe .tl2-card::after {
+    background: #172138 !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+body.is-holiday.is-snowglobe .tl2-card p {
+    color: rgba(235, 242, 255, 0.8) !important;
+}
+
+body.is-holiday.is-snowglobe .tl2-tag {
+    background: #ffd65a;
+    color: #17150f;
+}
+
+body.is-holiday.is-snowglobe .tl2-node {
+    background: #1d2b4a !important;
+    color: #ffd65a !important;
+    border-color: rgba(255, 255, 255, 0.45) !important;
+}
+
+body.is-holiday.is-snowglobe .tl2-item.is-now .tl2-node {
+    background: #ff5b3a !important;
+    color: #ffffff !important;
+}
+
+body.is-holiday.is-snowglobe .tl2-item.is-now .tl2-card {
+    background: #ffd65a !important;
+    color: #17150f !important;
+}
+
+body.is-holiday.is-snowglobe .tl2-item.is-now .tl2-card::after {
+    background: #ffd65a !important;
+}
+
+body.is-holiday.is-snowglobe .tl2-item.is-now .tl2-card h3,
+body.is-holiday.is-snowglobe .tl2-item.is-now .tl2-card p {
+    color: #17150f !important;
+}
+
+body.is-holiday.is-snowglobe .skill-tag {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.24);
 }
 
 body.is-holiday.is-snowglobe .fun-card {

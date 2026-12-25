@@ -11,7 +11,7 @@
     <div class="container">
         <div class="row align-items-center g-5">
             <div class="col-lg-7">
-                <span class="status-chip reveal"><span class="ping"></span> The corner is open &middot; come on in @if (config('app.holiday_mode', true)) <span id="holiday-nye-countdown" class="ms-1"></span>@endif</span>
+                <span class="status-chip reveal"><span class="ping"></span> The corner is open &middot; come on in</span>
 
                 <h1 class="hero-name" aria-label="Caleb">
                     @foreach ($letters as $i => $ch)<span class="ch" style="--i:{{ $i }}">{{ $ch }}</span>@endforeach

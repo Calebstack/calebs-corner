@@ -34,6 +34,12 @@
 </header>
 @if ($isHoliday)
     <div id="holiday-lights" class="holiday-lights" aria-hidden="true"></div>
+    <div class="holiday-nye-wrap">
+        <div class="holiday-nye-bar" role="timer" aria-live="off">
+            <span class="holiday-nye-label">🎄 New Year 2027 in</span>
+            <span id="holiday-nye-countdown" class="holiday-nye-digits">05d : 00h : 00m : 00s</span>
+        </div>
+    </div>
 @endif
 
 <main class="flex-grow-1">
