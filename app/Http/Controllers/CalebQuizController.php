@@ -27,12 +27,12 @@ class CalebQuizController extends Controller
         [
             'id' => 'c',
             'question' => 'Where does he live?',
-            'options' => ['Camp (Redemption City)', 'Mowe', 'Ibafo', 'Sagamu'],
+            'options' => ['Camp', 'Mowe', 'Ibafo', 'Sagamu'],
         ],
         [
             'id' => 'd',
             'question' => 'Which game is he best at?',
-            'options' => ['Clash Royale', 'Clash of Clans', 'Brawl Stars', 'FC Mobile'],
+            'options' => ['Clash Royale', 'Clash of Clans', 'Brawl Stars', 'Dream League'],
         ],
         [
             'id' => 'e',

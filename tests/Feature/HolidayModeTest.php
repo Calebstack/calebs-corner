@@ -148,8 +148,12 @@ class HolidayModeTest extends TestCase
 
         $this->getJson(route('holiday-fun.state'))
             ->assertOk()
-            ->assertJsonPath('cookies', 0)
-            ->assertJsonCount(0, 'wishes');
+            ->assertJsonPath('cookies', 1)
+            ->assertJsonCount(1, 'wishes');
+
+        $this->getJson(route('holiday-ornaments.index'))
+            ->assertOk()
+            ->assertJsonCount(0, 'ornaments');
     }
 
     public function test_know_caleb_quiz_scoring_uniqueness_and_dashboard(): void
@@ -162,7 +166,7 @@ class HolidayModeTest extends TestCase
 
         $this->assertArrayNotHasKey('answer', $state['questions'][0]);
 
-        $correct = ['KABAABC', 'Computer Science', 'Camp (Redemption City)', 'Clash Royale', 'Marshmallow', 'Coffee', 'Himself'];
+        $correct = ['KABAABC', 'Computer Science', 'Camp', 'Clash Royale', 'Marshmallow', 'Coffee', 'Himself'];
 
         // First 7/7 winner claims the ₦5,000 gift
         $this->postJson(route('holiday-quiz.submit'), [
