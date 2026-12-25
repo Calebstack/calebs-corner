@@ -472,7 +472,6 @@ messageInput?.addEventListener('keydown', (event) => {
         }
     }
 });
-
 form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     window.resetVoiceFor?.(form);
