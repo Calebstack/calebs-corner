@@ -12,10 +12,12 @@ class HolidayFunController extends Controller
     public function state(): JsonResponse
     {
         $wishes = HolidayWish::latest()->limit(18)->get(['id', 'name', 'wish']);
+        $wishesCount = HolidayWish::count();
         $cookies = (int) (HolidayCounter::find('cookies')?->value ?? 0);
 
         return response()->json([
             'wishes' => $wishes,
+            'wishes_count' => $wishesCount,
             'cookies' => $cookies,
         ]);
     }
@@ -37,6 +39,7 @@ class HolidayFunController extends Controller
         return response()->json([
             'ok' => true,
             'wish' => $wish->only(['id', 'name', 'wish']),
+            'wishes_count' => HolidayWish::count(),
         ], 201);
     }
 

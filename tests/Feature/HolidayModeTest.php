@@ -142,6 +142,7 @@ class HolidayModeTest extends TestCase
         $this->getJson(route('holiday-fun.state'))
             ->assertOk()
             ->assertJsonPath('cookies', 1)
+            ->assertJsonPath('wishes_count', 1)
             ->assertJsonCount(1, 'wishes');
 
         $this->artisan('holiday:reset')->assertExitCode(0);
@@ -149,6 +150,7 @@ class HolidayModeTest extends TestCase
         $this->getJson(route('holiday-fun.state'))
             ->assertOk()
             ->assertJsonPath('cookies', 1)
+            ->assertJsonPath('wishes_count', 1)
             ->assertJsonCount(1, 'wishes');
 
         $this->getJson(route('holiday-ornaments.index'))

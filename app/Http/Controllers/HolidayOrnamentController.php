@@ -11,7 +11,7 @@ class HolidayOrnamentController extends Controller
     public function index(): JsonResponse
     {
         $ornaments = HolidayOrnament::latest()
-            ->limit(40)
+            ->limit(200)
             ->get(['id', 'icon', 'x', 'y', 'author']);
 
         return response()->json(['ornaments' => $ornaments]);

@@ -1536,9 +1536,11 @@ export function initHolidayMode() {
     const cookieBtn = document.getElementById('holiday-cookie-btn');
     const wishForm = document.getElementById('holiday-wish-form');
 
+    let totalWishCount = null;
+
     const updateWishCount = () => {
         if (!wishCountEl || !candlesGrid) return;
-        const n = candlesGrid.children.length;
+        const n = totalWishCount !== null ? totalWishCount : candlesGrid.children.length;
         wishCountEl.textContent = `${n} ${n === 1 ? 'wish' : 'wishes'}`;
     };
 
@@ -1564,7 +1566,11 @@ export function initHolidayMode() {
                 .then((r) => r.json())
                 .then((d) => {
                     if (cookieCountEl) cookieCountEl.textContent = String(d.cookies ?? 0);
+                    totalWishCount = typeof d.wishes_count === 'number'
+                        ? d.wishes_count
+                        : (d.wishes || []).length;
                     (d.wishes || []).slice().reverse().forEach(appendCandle);
+                    updateWishCount();
                 })
                 .catch(() => {});
         }
@@ -1591,6 +1597,7 @@ export function initHolidayMode() {
             const wish = document.getElementById('holiday-wish-text')?.value?.trim() || '';
             if (!wish) return;
             sfxGift();
+            if (totalWishCount !== null) totalWishCount += 1;
             appendCandle({ name: name || 'Friend', wish });
             document.getElementById('holiday-wish-text').value = '';
             if (wishUrl) {
