@@ -74,13 +74,11 @@
                                 <circle cx="101" cy="34" r="11" fill="#ffffff" stroke="#17150f" stroke-width="4"/>
                             </svg>
                         </button>
-                        <span class="holiday-video-badge b-top">🎄 Merry Christmas!</span>
-                        <span class="holiday-video-badge b-bottom">❄️ End-of-Year Special</span>
                     @endif
                     <div class="clip">
                         <video data-loop-video src="{{ asset('videos/about.mp4') }}" autoplay muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload noplaybackrate nofullscreen noremoteplayback" tabindex="-1" aria-label="About Caleb video"></video>
                     </div>
-                    <span class="cap"><span class="ping"></span> Live from the corner @if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="4" aria-label="Open hidden gift"></button>@endif</span>
+                    <span class="cap"><span class="ping"></span> Live from the corner</span>
                 </div>
             </div>
         </div>
@@ -142,7 +140,7 @@
                     <div class="arena-stats">
                         <div><b>Trophies</b><span>classified</span></div>
                         <div><b>Favorite card</b><span>the one I'm losing with</span></div>
-                        <div><b>Rage quits</b><span>0 (lies)@if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="5" aria-label="Open hidden gift"></button>@endif</span></div>
+                        <div><b>Rage quits</b><span>0 (lies)</span></div>
                     </div>
                 </div>
                 <div class="col-lg-6">

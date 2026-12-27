@@ -1,16 +1,11 @@
 <?php
 
 use App\Http\Controllers\AssistantController;
-use App\Http\Controllers\CalebQuizController;
-use App\Http\Controllers\CrownScoreController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\EmailsController;
 use App\Http\Controllers\FilesController;
 use App\Http\Controllers\GmailController;
-use App\Http\Controllers\HolidayFunController;
-use App\Http\Controllers\HolidayNoteController;
-use App\Http\Controllers\HolidayOrnamentController;
 use App\Http\Controllers\JobsController;
 use App\Http\Controllers\LeadsController;
 use App\Http\Controllers\PendingActionController;
@@ -22,32 +17,6 @@ use Illuminate\Support\Facades\Route;
 // Public read-only landing site
 Route::view('/', 'public.home')->name('public.home');
 Route::view('/about', 'public.about')->name('public.about');
-Route::post('/holiday-notes', [HolidayNoteController::class, 'store'])
-    ->middleware('throttle:5,1')
-    ->name('holiday-notes.store');
-Route::get('/holiday-ornaments', [HolidayOrnamentController::class, 'index'])
-    ->name('holiday-ornaments.index');
-Route::post('/holiday-ornaments', [HolidayOrnamentController::class, 'store'])
-    ->middleware('throttle:15,1')
-    ->name('holiday-ornaments.store');
-Route::get('/holiday-crown-scores', [CrownScoreController::class, 'index'])
-    ->name('holiday-crown-scores.index');
-Route::post('/holiday-crown-scores', [CrownScoreController::class, 'store'])
-    ->middleware('throttle:15,1')
-    ->name('holiday-crown-scores.store');
-Route::get('/holiday-fun', [HolidayFunController::class, 'state'])
-    ->name('holiday-fun.state');
-Route::post('/holiday-wishes', [HolidayFunController::class, 'storeWish'])
-    ->middleware('throttle:10,1')
-    ->name('holiday-wishes.store');
-Route::post('/holiday-cookies', [HolidayFunController::class, 'addCookie'])
-    ->middleware('throttle:30,1')
-    ->name('holiday-cookies.store');
-Route::get('/holiday-quiz', [CalebQuizController::class, 'state'])
-    ->name('holiday-quiz.state');
-Route::post('/holiday-quiz', [CalebQuizController::class, 'submit'])
-    ->middleware('throttle:10,1')
-    ->name('holiday-quiz.submit');
 
 // External cron trigger for sleeping hosts
 Route::get('/cron/{token}', function (string $token) {
@@ -80,8 +49,6 @@ Route::post('/logout', function () {
 // Authenticated workspace
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
-    Route::patch('/holiday-notes/{holidayNote}/read', [HolidayNoteController::class, 'markRead'])->name('holiday-notes.read');
-    Route::delete('/holiday-notes/{holidayNote}', [HolidayNoteController::class, 'destroy'])->name('holiday-notes.destroy');
     Route::get('/home', [AssistantController::class, 'index'])->name('home');
     Route::post('/assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:20,1')->name('assistant.messages');
     Route::get('/assistant/attachments/{file}', [AssistantController::class, 'attachment'])->where('file', '[A-Za-z0-9._-]+')->name('assistant.attachment');

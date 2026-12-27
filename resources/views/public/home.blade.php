@@ -36,9 +36,6 @@
                     <div class="photo-arch">
                         <div class="watermark">@include('partials.logo', ['size' => 120])</div>
                         <img src="{{ asset('images/caleb.jpg') }}" alt="Caleb" onerror="this.style.display='none'">
-                        @if (config('app.holiday_mode', true))
-                            <button type="button" class="holiday-gift" style="position:absolute;bottom:10px;right:12px" data-gift-id="1" aria-label="Open hidden gift"></button>
-                        @endif
                     </div>
                     @if (config('app.holiday_mode', true))
                         <button type="button" class="holiday-santa-hat" data-holiday-santa-hat aria-label="Drag or tap Santa hat" title="Drag me onto Caleb!">
@@ -86,7 +83,7 @@
                         <div class="win-body">
                             <p><b class="c1">&lt;?php</b></p>
                             <p><b class="c2">function</b> <b class="c3">vibe</b>() {</p>
-                            <p class="ind"><b class="c2">return</b> <b class="c4">'good'</b>;@if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="2" aria-label="Open hidden gift"></button>@endif</p>
+                            <p class="ind"><b class="c2">return</b> <b class="c4">'good'</b>;</p>
                             <p>}<span class="caret"></span></p>
                         </div>
                     </div>
@@ -114,7 +111,6 @@
 
             <article class="bt bt-vibe reveal" style="--d:160ms">
                 <span class="bt-num">05</span>
-                <div class="bt-art"><div class="vibes"><span>snacks</span><span>fonts</span><span>jokes</span><span>coffee</span><span>memes</span>@if (config('app.holiday_mode', true)) <button type="button" class="holiday-gift" data-gift-id="3" aria-label="Open hidden gift"></button>@endif</div></div>
                 <div><span class="bt-ico"><i class="bi bi-emoji-smile-fill"></i></span><h3>Where good vibes live</h3><p>Pull up a chair. Bring snacks, hot takes on fonts, or just good energy.</p></div>
             </article>
         </div>
